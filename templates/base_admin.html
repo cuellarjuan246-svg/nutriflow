@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% load nutriflow_extras %}
+
+{% block body %}
+<div class="admin-shell">
+    <aside class="sidebar">
+        <div class="marca">
+            Admin Panel
+            <small>{{ user.first_name|default:user.username }}</small>
+        </div>
+
+        <nav>
+            <a href="{% url 'app_administrador:dashboard' %}" class="{% if seccion == 'dashboard' %}activo{% endif %}">
+                {% icon 'dashboard' 18 %} Dashboard
+            </a>
+            <a href="{% url 'app_productos:lista_admin' %}" class="{% if seccion == 'productos' %}activo{% endif %}">
+                {% icon 'box' 18 %} Productos
+            </a>
+            <a href="{% url 'app_categorias:lista' %}" class="{% if seccion == 'categorias' %}activo{% endif %}">
+                {% icon 'tag' 18 %} Categorías
+            </a>
+            <a href="{% url 'app_promociones:lista' %}" class="{% if seccion == 'promociones' %}activo{% endif %}">
+                {% icon 'dollar' 18 %} Promociones
+            </a>
+            <a href="{% url 'app_reportes:ver' %}" class="{% if seccion == 'reportes' %}activo{% endif %}">
+                {% icon 'trending' 18 %} Ventas
+            </a>
+            <a href="{% url 'app_pagos:historial' %}" class="{% if seccion == 'pagos' %}activo{% endif %}">
+                {% icon 'cash' 18 %} Pagos
+            </a>
+            <a href="{% url 'app_inventario:stock_bajo' %}" class="{% if seccion == 'inventario' %}activo{% endif %}">
+                {% icon 'package-x' 18 %} Inventario
+            </a>
+            <a href="{% url 'app_administrador:vendedores' %}" class="{% if seccion == 'vendedores' %}activo{% endif %}">
+                {% icon 'user' 18 %} Vendedores
+            </a>
+        </nav>
+
+        <form method="post" action="{% url 'app_usuarios:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="salir-btn">{% icon 'logout' 16 %} Cerrar Sesión</button>
+        </form>
+    </aside>
+
+    <div class="admin-main">
+        <div class="admin-topbar">
+            <a href="{% url 'app_usuarios:notificaciones' %}" class="btn-icono">
+                {% icon 'alert' 18 %}
+                {% if user.notificaciones_no_leidas %}<span style="color:var(--rojo);font-weight:700;margin-left:2px">{{ user.notificaciones_no_leidas }}</span>{% endif %}
+            </a>
+            <div class="quien">
+                <div class="nombre">{{ user.first_name|default:user.username }}</div>
+                <div class="rol">Administrador</div>
+            </div>
+            <div class="avatar">{{ user.first_name|slice:":1"|default:"A" }}</div>
+        </div>
+
+        <main class="page">
+            {% include '_mensajes.html' %}
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+{% endblock %}

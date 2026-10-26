@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Entorno virtual
+venv/
+env/
+.venv/
+
+# Base de datos local
+db.sqlite3
+db.sqlite3-journal
+
+# Django
+staticfiles/
+media/
+
+# Editor / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# Copias locales del proyecto (repos git anidados, no se versionan aquí)
+NutriFlow-copia/

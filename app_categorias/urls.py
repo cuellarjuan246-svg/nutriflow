@@ -6,9 +6,7 @@ app_name = 'app_categorias'
 
 
 urlpatterns = [
-    path(
-        '',
-        views.inicio_categorias,
-        name='bienvenido'
-    ),
+    path('', views.lista, name='lista'),
+    path('<int:pk>/editar/', views.editar, name='editar'),
+    path('<int:pk>/eliminar/', views.eliminar, name='eliminar'),
 ]

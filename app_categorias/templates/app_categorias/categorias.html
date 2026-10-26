@@ -1,57 +1,69 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_admin.html' %}
+{% load nutriflow_extras %}
 
-    <title>Categorías | NutriFlow</title>
+{% block title %}Categorías | NutriFlow{% endblock %}
 
-    <style>
-        body {
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+    <div>
+        <h1>Categorías</h1>
+        <p>Organiza tus productos por categorías</p>
+    </div>
+    <button type="button" class="btn" style="background:var(--naranja)" onclick="document.getElementById('form-nueva').style.display='block'">
+        {% icon 'plus' 16 %} Nueva Categoría
+    </button>
+</div>
 
-        .contenedor {
-            width: 500px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
+<div class="card" id="form-nueva" style="margin-bottom:20px;display:none">
+    <h3>Nueva categoría</h3>
+    <form method="post">
+        {% csrf_token %}
+        <div class="grid grid-cols-3">
+            <div>
+                <label for="nombre">Nombre</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Ej: Proteínas" required>
+            </div>
+            <div>
+                <label for="color">Color</label>
+                <input type="color" id="color" name="color" value="#2563eb">
+            </div>
+            <div style="align-self:end">
+                <button type="submit" class="btn ancho">Crear categoría</button>
+            </div>
+        </div>
+    </form>
+</div>
 
-        h1 {
-            color: #2774c7;
-        }
+<div class="grid grid-cols-3">
+    {% for categoria in categorias %}
+        <div class="card">
+            <div style="display:flex;align-items:center;gap:12px">
+                <div class="cat-icono-color" style="background:{{ categoria.color }}22;color:{{ categoria.color }}">
+                    {% icon 'tag' 20 %}
+                </div>
+                <div>
+                    <strong style="font-size:16px">{{ categoria.nombre }}</strong>
+                    <p style="margin:0;font-size:13px">{{ categoria.total_productos }} producto{{ categoria.total_productos|pluralize }}</p>
+                </div>
+            </div>
 
-        a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 18px;
-            color: white;
-            background: #2774c7;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="contenedor">
-        <h1>Bienvenido a Categorías</h1>
-
-        <p>
-            Aquí podrás organizar los suplementos deportivos
-            según su categoría.
-        </p>
-
-        <a href="/">Volver al inicio</a>
-    </main>
-</body>
-</html>
+            <details style="margin-top:14px">
+                <summary class="btn secundario chico" style="display:inline-flex">{% icon 'edit' 14 %} Editar</summary>
+                <form method="post" action="{% url 'app_categorias:editar' categoria.pk %}" style="margin-top:12px">
+                    {% csrf_token %}
+                    <input type="text" name="nombre" value="{{ categoria.nombre }}" required>
+                    <input type="color" name="color" value="{{ categoria.color }}" style="margin-top:8px">
+                    <button type="submit" class="btn chico" style="margin-top:8px">Guardar</button>
+                </form>
+                <form method="post" action="{% url 'app_categorias:eliminar' categoria.pk %}" style="margin-top:8px"
+                      onsubmit="return confirm('¿Eliminar esta categoría?');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn peligro chico">{% icon 'trash' 14 %} Eliminar</button>
+                </form>
+            </details>
+        </div>
+    {% empty %}
+        <p>Todavía no hay categorías registradas.</p>
+    {% endfor %}
+</div>
+{% endblock %}

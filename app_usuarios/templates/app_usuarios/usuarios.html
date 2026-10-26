@@ -1,142 +1,102 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends base_template %}
+{% load nutriflow_extras %}
 
-    <title>Usuarios | NutriFlow</title>
+{% block title %}
+    {% if vista == 'login' %}Iniciar sesión | NutriFlow
+    {% elif vista == 'notificaciones' %}Notificaciones | NutriFlow
+    {% endif %}
+{% endblock %}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% block content %}
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% if vista == 'login' %}
+    <div class="login-wrap">
+        <div class="login-caja">
+            {% include '_mensajes.html' %}
+            <div class="login-logo">🛍</div>
 
-        .contenedor {
-            width: 750px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
+            <h1>Sistema de Ventas</h1>
+            <p class="subtitulo">Gestión de Suplementos Deportivos</p>
 
-        h1 {
-            color: #1b86a8;
-        }
+            <nav class="role-tabs">
+                <a href="?rol=administrador" class="{% if rol == 'administrador' %}activo{% endif %}">👤 Admin</a>
+                <a href="?rol=vendedor" class="{% if rol == 'vendedor' %}activo{% endif %}">🛍 Vendedor</a>
+                <a href="?rol=cliente" class="{% if rol == 'cliente' %}activo{% endif %}">◉ Cliente</a>
+            </nav>
 
-        .roles {
-            display: flex;
-            justify-content: center;
-            gap: 18px;
-            margin-top: 30px;
-        }
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="rol" value="{{ rol }}">
 
-        .rol {
-            width: 200px;
-            padding: 25px 15px;
-            background: #f4f7f8;
-            border: 1px solid #dddddd;
-            border-radius: 10px;
-        }
+                <label for="email">Correo electrónico</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="{% if rol == 'administrador' %}admin{% else %}{{ rol }}{% endif %}@ejemplo.com"
+                    required
+                >
 
-        .rol h2 {
-            margin: 10px 0;
-            font-size: 20px;
-        }
+                <label for="password">Contraseña</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Ingrese su contraseña"
+                    required
+                >
 
-        .icono {
-            font-size: 35px;
-        }
+                <button type="submit" class="btn ancho" style="margin-top:18px">
+                    {% if rol == 'administrador' %}Ingresar como Administrador
+                    {% elif rol == 'vendedor' %}Ingresar como Vendedor
+                    {% else %}Ingresar{% endif %}
+                </button>
+            </form>
 
-        .rol a {
-            display: inline-block;
-            margin-top: 10px;
-            padding: 9px 15px;
-            color: white;
-            background: #1b86a8;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-
-        .rol a:hover {
-            background: #126c88;
-        }
-
-        .inicio {
-            display: inline-block;
-            margin-top: 30px;
-            color: #1b86a8;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="contenedor">
-        <h1>Gestión de Usuarios</h1>
-
-        <p>
-            Selecciona el tipo de usuario que deseas consultar.
-        </p>
-
-        <section class="roles">
-
-            <article class="rol">
-                <div class="icono">👤</div>
-
-                <h2>Administrador</h2>
-
-                <p>
-                    Gestiona los módulos y la información del sistema.
+            {% if rol == 'cliente' %}
+                <p class="registro" style="text-align:center;margin-top:16px">
+                    ¿No tienes cuenta?
+                    <a href="{% url 'app_clientes:registro' %}">Crear cuenta</a>
                 </p>
+            {% else %}
+                <div class="aviso info">
+                    {% if rol == 'administrador' %}👤 Solo personal autorizado{% else %}👥 Solo personal autorizado{% endif %}
+                </div>
+            {% endif %}
 
-                <a href="/app_administrador/">
-                    Ver administrador
-                </a>
-            </article>
+            <div class="seguridad">
+                🔒 <strong>Sistema de Autenticación Seguro</strong><br><br>
+                {% if rol == 'cliente' %}
+                    Ingresa con tus credenciales para continuar
+                {% else %}
+                    Credenciales válidas requeridas para Admin y Vendedores
+                {% endif %}
+            </div>
+        </div>
+    </div>
 
-            <article class="rol">
-                <div class="icono">🛍</div>
+{% elif vista == 'notificaciones' %}
+    <h1>Notificaciones</h1>
 
-                <h2>Vendedor</h2>
+    <div class="card">
+        {% for noti in notificaciones %}
+            <div style="padding:12px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <div>
+                    <strong>{{ noti.titulo }}</strong> {% if not noti.leida %}<span class="badge-cat badge-peligro">Nueva</span>{% endif %}
+                    <p>{{ noti.mensaje }}</p>
+                    <p style="font-size:12px">{{ noti.fecha|date:'d/m/Y H:i' }}</p>
+                </div>
+                {% if not noti.leida %}
+                    <form method="post" action="{% url 'app_usuarios:marcar_leida' noti.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn secundario chico">Marcar leída</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p>No tienes notificaciones todavía.</p>
+        {% endfor %}
+    </div>
+{% endif %}
 
-                <p>
-                    Registra ventas y atiende a los clientes.
-                </p>
-
-                <a href="/app_vendedor/">
-                    Ver vendedor
-                </a>
-            </article>
-
-            <article class="rol">
-                <div class="icono">◉</div>
-
-                <h2>Cliente</h2>
-
-                <p>
-                    Consulta productos y realiza sus compras.
-                </p>
-
-                <a href="/app_clientes/">
-                    Ver cliente
-                </a>
-            </article>
-
-        </section>
-
-        <a href="/" class="inicio">
-            Volver al inicio
-        </a>
-    </main>
-</body>
-</html>
+{% endblock %}

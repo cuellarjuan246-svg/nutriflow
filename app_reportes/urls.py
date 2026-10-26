@@ -6,9 +6,6 @@ app_name = 'app_reportes'
 
 
 urlpatterns = [
-    path(
-        '',
-        views.inicio_reportes,
-        name='bienvenido'
-    ),
+    path('', views.ver, name='ver'),
+    path('exportar/', views.exportar, name='exportar'),
 ]

@@ -1,198 +1,99 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_admin.html' %}
+{% load nutriflow_extras %}
 
-    <title>Administrador | NutriFlow</title>
+{% block title %}
+    {% if vista == 'dashboard' %}Dashboard | NutriFlow
+    {% elif vista == 'vendedores' %}Vendedores | NutriFlow
+    {% endif %}
+{% endblock %}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% block content %}
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(120deg, #eef7ff, #effcf5);
-        }
+{% if vista == 'dashboard' %}
+    <h1>Dashboard</h1>
+    <p>Resumen de ventas y métricas del día</p>
 
-        .login {
-            width: 420px;
-            padding: 32px;
-            background: white;
-            border: 1px solid #dddddd;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px #ccd8d5;
-        }
+    <div class="metricas">
+        <div class="metrica-color verde">
+            <div class="cab">{% icon 'dollar' 16 %} Ingresos Hoy</div>
+            <div class="valor">${{ ingresos_hoy|peso }}</div>
+            <div class="sub">+12% vs ayer</div>
+        </div>
+        <div class="metrica-color azul">
+            <div class="cab">{% icon 'cart' 16 %} Pedidos Hoy</div>
+            <div class="valor">{{ pedidos_hoy }}</div>
+            <div class="sub">+{{ pedidos_hoy }} pedidos</div>
+        </div>
+        <div class="metrica-color naranja">
+            <div class="cab">{% icon 'trending' 16 %} Más Vendido</div>
+            <div class="valor" style="font-size:17px">{% if mas_vendido %}{{ mas_vendido.nombre_producto }}{% else %}—{% endif %}</div>
+            <div class="sub">{% if mas_vendido %}{{ mas_vendido.unidades }} unidades{% endif %}</div>
+        </div>
+        <div class="metrica-color rojo">
+            <div class="cab">{% icon 'box' 16 %} Stock Bajo</div>
+            <div class="valor">{{ stock_bajo }}</div>
+            <div class="sub">Requiere atención</div>
+        </div>
+    </div>
 
-        .logo {
-            width: 65px;
-            height: 65px;
-            margin: auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 50%;
-            color: white;
-            font-size: 30px;
-            background: linear-gradient(135deg, #00bd84, #009cff);
-        }
+    <div class="card">
+        <h3>Ventas Recientes</h3>
+        <p>Últimas transacciones realizadas</p>
+        {% for venta in ventas_recientes %}
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--border)">
+                <div>
+                    <a href="{% url 'app_ventas:comprobante' venta.pk %}" style="font-weight:700;color:var(--text);text-decoration:none">
+                        {{ venta.cliente.get_full_name|default:'Cliente ocasional' }}
+                    </a>
+                    <p style="margin:2px 0;font-size:13px">{{ venta.fecha|date:'d/m/Y, H:i' }}</p>
+                    <p style="margin:0;font-size:13px">{{ venta.canal }} • {{ venta.metodo_pago|title }}</p>
+                </div>
+                <div style="text-align:right">
+                    <strong style="color:var(--verde-oscuro);font-size:16px">${{ venta.total|peso }}</strong>
+                    <p style="margin:2px 0;font-size:12px">{{ venta.detalles.count }} producto{{ venta.detalles.count|pluralize }}</p>
+                </div>
+            </div>
+        {% empty %}
+            <p>Todavía no hay ventas.</p>
+        {% endfor %}
+    </div>
 
-        h1 {
-            margin-bottom: 8px;
-            text-align: center;
-        }
+{% elif vista == 'vendedores' %}
+    <h1>Vendedores</h1>
+    <p>Da de alta al personal que podrá vender desde el punto de venta</p>
 
-        .subtitulo {
-            margin-bottom: 25px;
-            text-align: center;
-            color: #6d7180;
-        }
+    <div class="card" style="max-width:480px;margin-bottom:20px">
+        <h3>Nuevo vendedor</h3>
+        <form method="post">
+            {% csrf_token %}
+            <label for="nombre">Nombre completo</label>
+            <input type="text" id="nombre" name="nombre" required>
 
-        .roles {
-            display: flex;
-            padding: 4px;
-            margin-bottom: 28px;
-            background: #ededf1;
-            border-radius: 12px;
-        }
+            <label for="email">Correo electrónico</label>
+            <input type="email" id="email" name="email" required>
 
-        .roles a {
-            width: 33.33%;
-            padding: 9px 3px;
-            text-align: center;
-            text-decoration: none;
-            color: black;
-            border-radius: 10px;
-        }
+            <label for="password">Contraseña temporal</label>
+            <input type="password" id="password" name="password" required>
 
-        .roles .activo {
-            background: white;
-            box-shadow: 0 1px 4px #cccccc;
-        }
-
-        label {
-            display: block;
-            margin: 15px 0 7px;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #f0f0f3;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            padding: 13px;
-            margin-top: 18px;
-            border: none;
-            border-radius: 8px;
-            background: #2165f5;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #174fc5;
-        }
-
-        .mensaje {
-            margin-top: 25px;
-            padding: 15px;
-            color: #173b88;
-            background: #edf4ff;
-            border-radius: 7px;
-        }
-
-        .seguridad {
-            margin-top: 20px;
-            padding: 14px;
-            text-align: center;
-            color: #174bc0;
-            border: 1px solid #9fc3ff;
-            border-radius: 10px;
-            font-size: 14px;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="login">
-
-        <div class="logo">🛍</div>
-
-        <h1>Sistema de Ventas</h1>
-
-        <p class="subtitulo">
-            Gestión de Suplementos Deportivos
-        </p>
-
-        <nav class="roles">
-            <a href="/app_administrador/" class="activo">
-                👤 Admin
-            </a>
-
-            <a href="/app_vendedor/">
-                🛍 Vendedor
-            </a>
-
-            <a href="/app_clientes/">
-                ◉ Cliente
-            </a>
-        </nav>
-
-        <form>
-            <label for="correo">
-                Correo electrónico
-            </label>
-
-            <input
-                type="email"
-                id="correo"
-                name="correo"
-                placeholder="admin@ejemplo.com"
-                required
-            >
-
-            <label for="contrasena">
-                Contraseña
-            </label>
-
-            <input
-                type="password"
-                id="contrasena"
-                name="contrasena"
-                placeholder="Ingrese su contraseña"
-                required
-            >
-
-            <button type="submit">
-                Ingresar como Administrador
-            </button>
+            <button type="submit" class="btn" style="margin-top:14px">{% icon 'plus' 16 %} Registrar vendedor</button>
         </form>
+    </div>
 
-        <div class="mensaje">
-            👤 Solo personal autorizado
-        </div>
+    <div class="card" style="padding:0">
+    <table class="tabla">
+        <thead><tr><th>Nombre</th><th>Correo</th></tr></thead>
+        <tbody>
+            {% for vendedor in vendedores %}
+                <tr>
+                    <td style="font-weight:600">{{ vendedor.usuario.get_full_name }}</td>
+                    <td>{{ vendedor.usuario.email }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="2">Todavía no hay vendedores registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+{% endif %}
 
-        <div class="seguridad">
-            🔒 <strong>Sistema de Autenticación Seguro</strong>
-
-            <br><br>
-
-            Credenciales válidas requeridas para administradores
-        </div>
-
-    </main>
-</body>
-</html>
+{% endblock %}

@@ -6,9 +6,5 @@ app_name = 'app_pagos'
 
 
 urlpatterns = [
-    path(
-        '',
-        views.inicio_pagos,
-        name='bienvenido'
-    ),
+    path('', views.historial, name='historial'),
 ]

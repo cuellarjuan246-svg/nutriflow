@@ -1,57 +1,33 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_admin.html' %}
+{% load nutriflow_extras %}
 
-    <title>Inventario | NutriFlow</title>
+{% block title %}Inventario | NutriFlow{% endblock %}
 
-    <style>
-        body {
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% block content %}
+<h1>Inventario</h1>
+<p>Productos con stock igual o menor a {{ umbral }} unidades</p>
 
-        .contenedor {
-            width: 500px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
-
-        h1 {
-            color: #d98516;
-        }
-
-        a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 18px;
-            color: white;
-            background: #d98516;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="contenedor">
-        <h1>Bienvenido a Inventario</h1>
-
-        <p>
-            Aquí podrás controlar las existencias y disponibilidad
-            de los productos de NutriFlow.
-        </p>
-
-        <a href="/">Volver al inicio</a>
-    </main>
-</body>
-</html>
+<div class="card" style="padding:0">
+<table class="tabla">
+    <thead><tr><th>Producto</th><th>Categoría</th><th>Stock</th><th></th></tr></thead>
+    <tbody>
+        {% for producto in productos %}
+            <tr>
+                <td style="font-weight:600">{{ producto.nombre }}</td>
+                <td>{{ producto.categoria.nombre|default:'—' }}</td>
+                <td>
+                    {% if producto.stock == 0 %}
+                        <span class="badge-cat badge-peligro">Sin stock</span>
+                    {% else %}
+                        {{ producto.stock }}
+                    {% endif %}
+                </td>
+                <td><a class="btn secundario chico" href="{% url 'app_productos:editar' producto.pk %}">{% icon 'edit' 14 %} Reabastecer</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="4">Todos los productos tienen buen nivel de stock. 🎉</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

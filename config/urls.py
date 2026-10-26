@@ -59,7 +59,7 @@ urlpatterns = [
         include('app_usuarios.urls')
     ),
 
-        path(
+    path(
         'app_vendedor/',
         include('app_vendedor.urls')
     ),

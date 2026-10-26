@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load nutriflow_extras %}
+
+{% block body %}
+<header class="tienda-header">
+    <a class="marca" href="{% url 'app_productos:catalogo' %}">
+        SupleShop
+        <small>Tu tienda de suplementos</small>
+    </a>
+
+    <nav>
+        <a href="{% url 'app_productos:catalogo' %}" class="{% if seccion == 'catalogo' %}activo{% endif %}">
+            {% icon 'dashboard' 16 %} Catálogo
+        </a>
+        {% if user.is_authenticated and user.rol == 'cliente' %}
+            <a href="{% url 'app_carrito:ver' %}" class="{% if seccion == 'carrito' %}activo{% endif %}">
+                {% icon 'cart' 16 %} Carrito
+            </a>
+            <a href="{% url 'app_ventas:historial' %}" class="{% if seccion == 'compras' %}activo{% endif %}">
+                {% icon 'bag' 16 %} Mis compras
+            </a>
+        {% endif %}
+    </nav>
+
+    {% if user.is_authenticated %}
+        <div class="cuenta">
+            <a href="{% url 'app_usuarios:notificaciones' %}" class="avatar-blanco" style="text-decoration:none">
+                {% icon 'alert' 16 %}
+            </a>
+            <div class="info">
+                <div class="nombre">{{ user.first_name|default:user.username }}</div>
+                <div class="rol">Cliente</div>
+            </div>
+            <a href="{% url 'app_clientes:perfil' %}" class="avatar-blanco" style="text-decoration:none">{% icon 'user' 18 %}</a>
+            <form method="post" action="{% url 'app_usuarios:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="avatar-blanco" style="border:none;cursor:pointer">{% icon 'logout' 16 %}</button>
+            </form>
+        </div>
+    {% else %}
+        <a href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'user' 16 %} Iniciar sesión</a>
+    {% endif %}
+</header>
+
+<main class="page">
+    {% include '_mensajes.html' %}
+    {% block content %}{% endblock %}
+</main>
+{% endblock %}

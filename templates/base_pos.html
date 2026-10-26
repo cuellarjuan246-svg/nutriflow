@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% load nutriflow_extras %}
+
+{% block body %}
+<header class="pos-header">
+    <div>
+        <h1>Punto de Venta</h1>
+        <p class="sub">{{ user.get_full_name }}</p>
+    </div>
+    <div style="display:flex;align-items:center;gap:18px">
+        <div class="ventas-hoy">
+            <div class="etq">Ventas Hoy</div>
+            <div class="valor">${{ total_hoy|default:0|peso }}</div>
+        </div>
+        <a href="{% url 'app_ventas:historial' %}" class="salir-btn" style="text-decoration:none">{% icon 'bag' 16 %} Ventas</a>
+        <form method="post" action="{% url 'app_usuarios:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="salir-btn">{% icon 'logout' 16 %} Salir</button>
+        </form>
+    </div>
+</header>
+
+<main class="page ancho-completo">
+    {% include '_mensajes.html' %}
+    {% block content %}{% endblock %}
+</main>
+{% endblock %}

@@ -6,9 +6,5 @@ app_name = 'app_inventario'
 
 
 urlpatterns = [
-    path(
-        '',
-        views.inicio_inventario,
-        name='bienvenido'
-    ),
+    path('', views.stock_bajo, name='stock_bajo'),
 ]

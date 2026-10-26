@@ -1,200 +1,145 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_pos.html' %}
+{% load nutriflow_extras %}
 
-    <title>Vendedor | NutriFlow</title>
+{% block title %}Punto de Venta | NutriFlow{% endblock %}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(120deg, #eef7ff, #effcf5);
-        }
-
-        .login {
-            width: 420px;
-            padding: 32px;
-            background: white;
-            border: 1px solid #dddddd;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px #ccd8d5;
-        }
-
-        .logo {
-            width: 65px;
-            height: 65px;
-            margin: auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 50%;
-            color: white;
-            font-size: 30px;
-            background: linear-gradient(135deg, #00bd84, #009cff);
-        }
-
-        h1 {
-            margin-bottom: 8px;
-            text-align: center;
-        }
-
-        .subtitulo {
-            margin-bottom: 25px;
-            text-align: center;
-            color: #6d7180;
-        }
-
-        .roles {
-            display: flex;
-            padding: 4px;
-            margin-bottom: 28px;
-            background: #ededf1;
-            border-radius: 12px;
-        }
-
-        .roles a {
-            width: 33.33%;
-            padding: 9px 3px;
-            text-align: center;
-            text-decoration: none;
-            color: black;
-            border-radius: 10px;
-        }
-
-        .roles .activo {
-            background: white;
-            box-shadow: 0 1px 4px #cccccc;
-        }
-
-        label {
-            display: block;
-            margin: 15px 0 7px;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #f0f0f3;
-            font-size: 15px;
-        }
-
-        button {
-            width: 100%;
-            padding: 13px;
-            margin-top: 18px;
-            border: none;
-            border-radius: 8px;
-            background: #00b448;
-            color: white;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        button:hover {
-            background: #00983d;
-        }
-
-        .mensaje {
-            margin-top: 25px;
-            padding: 15px;
-            color: #174b2c;
-            background: #effcf3;
-            border-radius: 7px;
-        }
-
-        .seguridad {
-            margin-top: 20px;
-            padding: 14px;
-            text-align: center;
-            color: #174bc0;
-            border: 1px solid #9fc3ff;
-            border-radius: 10px;
-            font-size: 14px;
-            background: #f1f6ff;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="login">
-
-        <div class="logo">🛍</div>
-
-        <h1>Sistema de Ventas</h1>
-
-        <p class="subtitulo">
-            Gestión de Suplementos Deportivos
-        </p>
-
-        <nav class="roles">
-            <a href="/app_administrador/">
-                👤 Admin
-            </a>
-
-            <a href="/app_vendedor/" class="activo">
-                🛍 Vendedor
-            </a>
-
-            <a href="/app_clientes/">
-                ◉ Cliente
-            </a>
-        </nav>
-
-        <form>
-            <label for="correo">
-                Correo electrónico
-            </label>
-
-            <input
-                type="email"
-                id="correo"
-                name="correo"
-                placeholder="vendedor@ejemplo.com"
-                required
-            >
-
-            <label for="contrasena">
-                Contraseña
-            </label>
-
-            <input
-                type="password"
-                id="contrasena"
-                name="contrasena"
-                placeholder="Ingrese su contraseña"
-                required
-            >
-
-            <button type="submit">
-                Ingresar como Vendedor
-            </button>
+{% block content %}
+<div class="layout-dos-columnas" style="display:grid;grid-template-columns:2fr 1fr;gap:20px;align-items:start">
+    <div class="card">
+        <h3>{% icon 'scan' 18 %} Escanear o Buscar Producto</h3>
+        <form method="get" class="toolbar" style="margin-bottom:16px">
+            <div class="campo-buscar">
+                {% icon 'search' 16 %}
+                <input type="search" name="q" value="{{ q }}" placeholder="Buscar producto por nombre o código...">
+            </div>
+            <button type="submit" class="btn secundario">Buscar</button>
         </form>
 
-        <div class="mensaje">
-            👥 Solo personal autorizado
+        <div class="grid grid-cols-3">
+            {% for item in items %}
+                <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="pos-prod-tile" {% if item.producto.stock == 0 %}disabled{% endif %}>
+                        <div class="pos-prod-img">
+                            {% if item.producto.imagen %}<img src="{{ item.producto.imagen }}" alt="">{% else %}💊{% endif %}
+                        </div>
+                        <strong style="font-size:13px">{{ item.producto.nombre }}</strong>
+                        <span class="precio-tienda" style="font-size:15px">${{ item.precio_final|peso }}</span>
+                        <span class="stock-txt">Stock: {{ item.producto.stock }}</span>
+                    </button>
+                </form>
+            {% empty %}
+                <p>No se encontraron productos.</p>
+            {% endfor %}
         </div>
+    </div>
 
-        <div class="seguridad">
-            🔒 <strong>Sistema de Autenticación Seguro</strong>
+    <div class="card">
+        <h3>{% icon 'cart' 18 %} Carrito de Venta</h3>
 
-            <br><br>
+        <label for="cliente_id">Cliente</label>
+        <form method="post" action="{% url 'app_vendedor:seleccionar_cliente' %}">
+            {% csrf_token %}
+            <select id="cliente_id" name="cliente_id" onchange="this.form.submit()">
+                <option value="">Cliente ocasional</option>
+                {% for cliente in clientes %}
+                    <option value="{{ cliente.id }}" {% if cliente_seleccionado.id == cliente.id %}selected{% endif %}>
+                        {{ cliente.get_full_name }} — {{ cliente.email }}
+                    </option>
+                {% endfor %}
+            </select>
+        </form>
 
-            Credenciales válidas requeridas para Admin y Vendedores
+        <hr style="border-color:var(--border);margin:16px 0">
+
+        {% if carrito.detalles.all %}
+            {% for detalle in carrito.detalles.all %}
+                <div class="item-carrito">
+                    <div style="flex:1">
+                        <strong style="font-size:14px">{{ detalle.producto.nombre }}</strong>
+                        <p style="margin:0;font-size:13px">${{ detalle.precio_unitario|peso }}</p>
+                    </div>
+                    <form method="post" action="{% url 'app_carrito:modificar_cantidad' detalle.pk %}" class="stepper">
+                        {% csrf_token %}
+                        <button type="submit" name="accion" value="decrementar">−</button>
+                        <span>{{ detalle.cantidad }}</span>
+                        <button type="submit" name="accion" value="incrementar">+</button>
+                    </form>
+                </div>
+            {% endfor %}
+
+            <div class="resumen-linea total">
+                <span>Total:</span><span style="color:var(--verde-oscuro)">${{ carrito.total|peso }}</span>
+            </div>
+
+            <form method="post" action="{% url 'app_vendedor:finalizar_venta' %}" style="margin-top:14px">
+                {% csrf_token %}
+                <label>Método de Pago</label>
+                <div class="metodo-pago-grid">
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="efectivo" checked>
+                        {% icon 'cash' 20 %} Efectivo
+                    </label>
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="tarjeta">
+                        {% icon 'card' 20 %} Tarjeta
+                    </label>
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="transferencia">
+                        {% icon 'phone' 20 %} Transfer
+                    </label>
+                </div>
+                <button type="submit" class="btn gradiente-pos ancho" style="margin-top:14px">{% icon 'dollar' 16 %} Finalizar Venta</button>
+            </form>
+
+            <details style="margin-top:12px">
+                <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--muted)">Pago combinado</summary>
+                <form method="post" action="{% url 'app_vendedor:finalizar_venta' %}" style="margin-top:10px">
+                    {% csrf_token %}
+                    <input type="hidden" name="combinado" value="on">
+                    <div class="grid grid-cols-2">
+                        <div>
+                            <select name="metodo_1">
+                                <option value="efectivo">Efectivo</option>
+                                <option value="tarjeta">Tarjeta</option>
+                                <option value="transferencia">Transfer</option>
+                            </select>
+                            <input type="number" step="0.01" name="monto_1" placeholder="Monto 1" style="margin-top:6px">
+                        </div>
+                        <div>
+                            <select name="metodo_2">
+                                <option value="tarjeta">Tarjeta</option>
+                                <option value="efectivo">Efectivo</option>
+                                <option value="transferencia">Transfer</option>
+                            </select>
+                            <input type="number" step="0.01" name="monto_2" placeholder="Monto 2" style="margin-top:6px">
+                        </div>
+                    </div>
+                    <p style="margin-top:6px;font-size:13px">La suma debe ser igual al total (${{ carrito.total|peso }}).</p>
+                    <button type="submit" class="btn secundario ancho">Finalizar con pago combinado</button>
+                </form>
+            </details>
+        {% else %}
+            <p class="vacio">Carrito vacío</p>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card" style="margin-top:20px">
+    <h3>{% icon 'trending' 18 %} Resumen del Día</h3>
+    <div class="metricas" style="margin-bottom:0;margin-top:14px">
+        <div class="metrica-plana">
+            <div class="valor" style="color:var(--verde-oscuro)">{{ cantidad_hoy }}</div>
+            <div class="etiqueta">Ventas</div>
         </div>
-
-    </main>
-</body>
-</html>
+        <div class="metrica-plana">
+            <div class="valor" style="color:var(--azul)">${{ total_hoy|peso }}</div>
+            <div class="etiqueta">Total</div>
+        </div>
+        <div class="metrica-plana">
+            <div class="valor" style="color:var(--morado)">${{ promedio_hoy|peso }}</div>
+            <div class="etiqueta">Promedio</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

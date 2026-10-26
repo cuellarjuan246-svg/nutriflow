@@ -1,57 +1,333 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends base_template %}
+{% load nutriflow_extras %}
 
-    <title>Productos | NutriFlow</title>
+{% block title %}
+    {% if vista == 'catalogo' %}Catálogo | NutriFlow
+    {% elif vista == 'detalle' %}{{ item.producto.nombre }} | NutriFlow
+    {% elif vista == 'lista_admin' %}Productos | NutriFlow
+    {% elif vista == 'form' %}{% if producto.pk %}Editar{% else %}Agregar{% endif %} producto | NutriFlow
+    {% endif %}
+{% endblock %}
 
-    <style>
-        body {
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% block content %}
 
-        .contenedor {
-            width: 500px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
+{% if vista == 'catalogo' %}
+    <div class="hero-tienda">
+        <h1>¡Encuentra tu suplemento ideal!</h1>
+        <p>Productos de alta calidad para tus objetivos</p>
+    </div>
 
-        h1 {
-            color: #159d83;
-        }
+    <form method="get" class="toolbar">
+        <div class="campo-buscar">
+            {% icon 'search' 16 %}
+            <input type="search" name="q" value="{{ q }}" placeholder="Buscar suplemento...">
+        </div>
 
-        a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 18px;
-            color: white;
-            background: #159d83;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-    </style>
-</head>
+        <select name="categoria" onchange="this.form.submit()">
+            <option value="">Todas las categorías</option>
+            {% for categoria in categorias %}
+                <option value="{{ categoria.id }}" {% if categoria_id == categoria.id|stringformat:"s" %}selected{% endif %}>
+                    {{ categoria.nombre }}
+                </option>
+            {% endfor %}
+        </select>
 
-<body>
-    <main class="contenedor">
-        <h1>Bienvenido a Productos</h1>
+        <select name="objetivo" onchange="this.form.submit()">
+            <option value="">Todos los objetivos</option>
+            {% for obj in objetivos %}
+                <option value="{{ obj }}" {% if objetivo == obj %}selected{% endif %}>{{ obj }}</option>
+            {% endfor %}
+        </select>
 
-        <p>
-            Aquí podrás consultar y administrar los suplementos
-            deportivos disponibles en NutriFlow.
-        </p>
+        <button type="submit" class="btn secundario">Buscar</button>
+    </form>
 
-        <a href="/">Volver al inicio</a>
-    </main>
-</body>
-</html>
+    <div class="grid grid-cols-4">
+        {% for item in items %}
+            <div class="card producto-card">
+                <div class="producto-imagen">
+                    {% if item.promocion %}
+                        <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
+                    {% endif %}
+                    {% if item.producto.imagen %}
+                        <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+                    {% else %}
+                        💊
+                    {% endif %}
+                </div>
+
+                {% if item.producto.categoria %}
+                    <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">
+                        {{ item.producto.categoria.nombre }}
+                    </span>
+                {% endif %}
+
+                <h3 style="margin-top:10px;font-size:16px">
+                    <a href="{% url 'app_productos:detalle' item.producto.pk %}" style="text-decoration:none;color:var(--text)">{{ item.producto.nombre }}</a>
+                </h3>
+                <p style="font-size:13px">{{ item.producto.descripcion|truncatewords:12 }}</p>
+
+                {% if item.producto.objetivo %}
+                    <span class="badge-objetivo">{% icon 'target' 14 %} {{ item.producto.objetivo }}</span>
+                {% endif %}
+
+                {% if item.producto.rating %}
+                    <span class="estrellas">{% icon 'star' 14 %} {{ item.producto.rating|floatformat:1 }}<span class="num">({{ item.producto.rating|floatformat:1 }})</span></span>
+                {% endif %}
+
+                <div style="margin-top:8px">
+                    {% if item.promocion %}<span class="precio-anterior">${{ item.producto.precio|peso }}</span>{% endif %}
+                    <span class="precio-tienda {% if item.promocion %}con-descuento{% endif %}">${{ item.precio_final|peso }}</span>
+                </div>
+
+                <p class="stock-txt" style="margin-top:4px">
+                    {% icon 'box' 14 %}
+                    {% if item.producto.stock > 0 %}Stock: {{ item.producto.stock }} unidades{% else %}Sin stock{% endif %}
+                </p>
+
+                {% if item.producto.stock == 0 %}
+                    <button class="btn ancho" disabled style="margin-top:10px;background:var(--border);color:var(--muted)">{% icon 'cart' 16 %} Sin stock</button>
+                {% elif user.is_authenticated and user.rol == 'cliente' %}
+                    <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}" style="margin-top:10px">
+                        {% csrf_token %}
+                        <button type="submit" class="btn ancho gradiente">{% icon 'cart' 16 %} Agregar al carrito</button>
+                    </form>
+                {% else %}
+                    <a class="btn ancho gradiente" style="margin-top:10px" href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'cart' 16 %} Agregar al carrito</a>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="vacio">No se encontraron productos con esos filtros.</p>
+        {% endfor %}
+    </div>
+
+{% elif vista == 'detalle' %}
+    <a href="{% url 'app_productos:catalogo' %}" style="font-size:14px;font-weight:600">← Volver al catálogo</a>
+
+    <div class="layout-dos-columnas" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div class="card">
+            <div class="producto-imagen" style="height:280px;font-size:70px">
+                {% if item.promocion %}
+                    <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
+                {% endif %}
+                {% if item.producto.imagen %}
+                    <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+                {% else %}
+                    💊
+                {% endif %}
+            </div>
+
+            <h1 style="margin-top:14px">{{ item.producto.nombre }}</h1>
+            {% if item.producto.categoria %}
+                <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">{{ item.producto.categoria.nombre }}</span>
+            {% endif %}
+            {% if item.producto.objetivo %}<span class="badge-objetivo">{% icon 'target' 14 %} {{ item.producto.objetivo }}</span>{% endif %}
+
+            <p style="margin-top:12px">{{ item.producto.descripcion }}</p>
+
+            {% if item.producto.modo_uso %}<p><strong>Dosificación:</strong> {{ item.producto.modo_uso }}</p>{% endif %}
+            {% if item.producto.ingredientes %}<p><strong>Ingredientes:</strong> {{ item.producto.ingredientes }}</p>{% endif %}
+
+            <div style="margin-top:8px">
+                {% if item.promocion %}<span class="precio-anterior">${{ item.producto.precio|peso }}</span>{% endif %}
+                <span class="precio-tienda {% if item.promocion %}con-descuento{% endif %}">${{ item.precio_final|peso }}</span>
+            </div>
+            <p class="stock-txt">{% icon 'box' 14 %} Stock: {{ item.producto.stock }} unidades</p>
+
+            {% if item.producto.stock == 0 %}
+                <button class="btn ancho" disabled style="margin-top:10px;background:var(--border);color:var(--muted)">Sin stock</button>
+            {% elif user.is_authenticated and user.rol == 'cliente' %}
+                <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}" style="margin-top:10px">
+                    {% csrf_token %}
+                    <button type="submit" class="btn gradiente ancho">{% icon 'cart' 16 %} Agregar al carrito</button>
+                </form>
+            {% else %}
+                <a class="btn gradiente ancho" style="margin-top:10px" href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'cart' 16 %} Agregar al carrito</a>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h3>Reseñas</h3>
+            {% for resena in resenas %}
+                <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+                    <strong>{{ resena.cliente.usuario.first_name }}</strong>
+                    <span class="estrellas">{{ resena.calificacion }} {% icon 'star' 13 %}</span>
+                    <p>{{ resena.comentario }}</p>
+                </div>
+            {% empty %}
+                <p>Este producto aún no tiene reseñas.</p>
+            {% endfor %}
+
+            {% if user.is_authenticated and user.rol == 'cliente' %}
+                <form method="post" action="{% url 'app_clientes:calificar' item.producto.pk %}">
+                    {% csrf_token %}
+                    <label for="calificacion">Tu calificación</label>
+                    <select name="calificacion" id="calificacion">
+                        <option value="5">5 ⭐</option>
+                        <option value="4">4 ⭐</option>
+                        <option value="3">3 ⭐</option>
+                        <option value="2">2 ⭐</option>
+                        <option value="1">1 ⭐</option>
+                    </select>
+                    <label for="comentario">Comentario</label>
+                    <textarea name="comentario" id="comentario" placeholder="¿Qué te pareció?"></textarea>
+                    <button type="submit" class="btn chico" style="margin-top:10px">Enviar reseña</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+{% elif vista == 'lista_admin' %}
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+        <div>
+            <h1>Productos</h1>
+            <p>Gestiona tu catálogo de suplementos</p>
+        </div>
+        <a href="{% url 'app_productos:agregar' %}" class="btn">{% icon 'plus' 16 %} Agregar Producto</a>
+    </div>
+
+    <form method="get" class="toolbar">
+        <div class="campo-buscar">
+            {% icon 'search' 16 %}
+            <input type="search" name="q" value="{{ q }}" placeholder="Buscar por nombre, código o categoría...">
+        </div>
+    </form>
+
+    <div class="grid grid-cols-3">
+        {% for producto in productos %}
+            <div class="card prod-admin-card">
+                <div class="switch-top">
+                    <form method="post" action="{% url 'app_productos:activar_desactivar' producto.pk %}">
+                        {% csrf_token %}
+                        <label class="switch-toggle">
+                            <input type="checkbox" onchange="this.form.submit()" {% if producto.estado %}checked{% endif %}>
+                            <span class="riel"></span>
+                        </label>
+                    </form>
+                </div>
+
+                <div class="prod-admin-img">
+                    {% if producto.imagen %}<img src="{{ producto.imagen }}" alt="">{% else %}{% icon 'box' 30 %}{% endif %}
+                </div>
+
+                <h3 style="font-size:16px">{{ producto.nombre }}</h3>
+                {% if producto.categoria %}
+                    <span class="badge-cat" style="background:{{ producto.categoria.color }}22;color:{{ producto.categoria.color }}">{{ producto.categoria.nombre }}</span>
+                {% endif %}
+                {% if producto.promocion_actual %}
+                    <span class="badge-cat" style="background:#fee2e2;color:var(--rojo);margin-left:4px">{% icon 'tag' 11 %} -{{ producto.promocion_actual.porcentaje_descuento }}%</span>
+                {% endif %}
+
+                <p class="precio-tienda" style="margin-top:8px;font-size:19px;color:var(--verde-oscuro)">${{ producto.precio|peso }}</p>
+                <p class="stock-txt">{% icon 'box' 14 %} Stock: {{ producto.stock }}</p>
+
+                <div style="display:flex;gap:8px;margin-top:10px">
+                    <a class="btn secundario ancho" href="{% url 'app_productos:editar' producto.pk %}">{% icon 'edit' 15 %} Editar</a>
+                    <form method="post" action="{% url 'app_productos:eliminar' producto.pk %}"
+                          onsubmit="return confirm('¿Eliminar este producto?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-icono peligro">{% icon 'trash' 16 %}</button>
+                    </form>
+                </div>
+            </div>
+        {% empty %}
+            <p>Todavía no hay productos registrados.</p>
+        {% endfor %}
+    </div>
+
+{% elif vista == 'form' %}
+    <div class="modal-overlay">
+        <div class="modal-box">
+            <a href="{% url 'app_productos:lista_admin' %}" class="cerrar">{% icon 'close' 20 %}</a>
+            <h2>{% if producto.pk %}Editar Producto{% else %}Agregar Producto{% endif %}</h2>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="grid grid-cols-2">
+                    <div>
+                        <label for="nombre">Nombre del Producto *</label>
+                        <input type="text" id="nombre" name="nombre" placeholder="Ej: Whey Protein" value="{{ producto.nombre }}" required>
+                    </div>
+                    <div>
+                        <label for="precio">Precio *</label>
+                        <input type="number" id="precio" name="precio" step="0.01" placeholder="89900" value="{{ producto.precio|default_if_none:'' }}" required>
+                    </div>
+                    <div>
+                        <label for="stock">Stock *</label>
+                        <input type="number" id="stock" name="stock" placeholder="50" value="{{ producto.stock|default_if_none:'0' }}" required>
+                    </div>
+                    <div>
+                        <label for="categoria">Categoría *</label>
+                        <select id="categoria" name="categoria">
+                            <option value="">Sin categoría</option>
+                            {% for categoria in categorias %}
+                                <option value="{{ categoria.id }}" {% if producto.categoria_id == categoria.id %}selected{% endif %}>
+                                    {{ categoria.nombre }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <label for="descripcion">Descripción</label>
+                <textarea id="descripcion" name="descripcion" placeholder="Descripción del producto">{{ producto.descripcion }}</textarea>
+
+                <div class="grid grid-cols-2">
+                    <div>
+                        <label for="objetivo">Objetivo</label>
+                        <input type="text" id="objetivo" name="objetivo" placeholder="Ej: Ganar masa muscular" value="{{ producto.objetivo }}">
+                    </div>
+                    <div>
+                        <label for="modo_uso">Dosificación</label>
+                        <input type="text" id="modo_uso" name="modo_uso" placeholder="Ej: 1 scoop (30g) post-entreno" value="{{ producto.modo_uso }}">
+                    </div>
+                </div>
+
+                <label for="ingredientes">Ingredientes</label>
+                <input type="text" id="ingredientes" name="ingredientes" placeholder="Lista de ingredientes" value="{{ producto.ingredientes }}">
+
+                <label for="imagen">URL de Imagen</label>
+                <input type="url" id="imagen" name="imagen" placeholder="https://..." value="{{ producto.imagen }}">
+
+                <label for="codigo_qr">Código / QR</label>
+                <input type="text" id="codigo_qr" name="codigo_qr" placeholder="Código de barras o QR" value="{{ producto.codigo_qr }}">
+
+                <div class="descuento-caja">
+                    <input type="checkbox" name="agregar_descuento" id="id_desc_toggle" class="toggle-reveal" {% if promo_actual %}checked{% endif %}>
+                    <label for="id_desc_toggle" class="titulo">🔥 Agregar Descuento por Tiempo Limitado</label>
+
+                    <div class="descuento-campos">
+                        <div class="grid grid-cols-3">
+                            <div>
+                                <label for="descuento_porcentaje">Descuento (%) *</label>
+                                <input type="number" id="descuento_porcentaje" name="descuento_porcentaje" min="1" max="90" value="{{ promo_actual.porcentaje_descuento|default:20 }}">
+                            </div>
+                            <div>
+                                <label for="descuento_inicio">Fecha Inicio *</label>
+                                <input type="date" id="descuento_inicio" name="descuento_inicio" value="{{ promo_actual.fecha_inicio|date:'Y-m-d' }}">
+                            </div>
+                            <div>
+                                <label for="descuento_fin">Fecha Fin *</label>
+                                <input type="date" id="descuento_fin" name="descuento_fin" value="{{ promo_actual.fecha_fin|date:'Y-m-d' }}">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <label class="switch-toggle" style="margin-top:18px">
+                    <input type="checkbox" name="estado" {% if producto.estado or not producto.pk %}checked{% endif %}>
+                    <span class="riel"></span>
+                </label>
+                <span style="font-size:14px;font-weight:600;vertical-align:middle;margin-left:8px">Producto activo</span>
+
+                <div style="display:flex;gap:10px;margin-top:22px">
+                    <button type="submit" class="btn exito ancho">{% if producto.pk %}Actualizar{% else %}Guardar{% endif %}</button>
+                    <a class="btn secundario ancho" style="text-align:center" href="{% url 'app_productos:lista_admin' %}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

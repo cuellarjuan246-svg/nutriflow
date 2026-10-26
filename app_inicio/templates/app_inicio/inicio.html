@@ -1,19 +1,88 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>NutriFlow</title>
-</head>
+{% extends base_template %}
+{% load nutriflow_extras %}
 
-<body style="font-family: Arial; text-align: center; background: #eeeeee;">
+{% block title %}SupleShop | Tu tienda de suplementos{% endblock %}
 
-    <div style="background: white; width: 60%; margin: 100px auto; padding: 30px;">
+{% block content %}
 
-        <h1 style="color: green;">Bienvenido a NutriFlow</h1>
+<div class="hero-tienda">
+    <h1>Bienvenido a SupleShop 💪</h1>
+    <p>Suplementos deportivos de alta calidad, con envío a todo el país.</p>
+    <a class="btn gradiente" href="{% url 'app_productos:catalogo' %}">{% icon 'search' 16 %} Ver catálogo completo</a>
+</div>
 
-        <p>Sistema de gestión de suplementos nutricionales.</p>
+<h3 style="margin-top:24px">Categorías</h3>
+<div class="grid grid-cols-4" style="margin-bottom:26px">
+    {% for categoria in categorias %}
+        <a href="{% url 'app_productos:catalogo' %}?categoria={{ categoria.id }}" class="card" style="text-decoration:none;color:var(--text);display:flex;align-items:center;gap:12px">
+            <div class="cat-icono-color" style="background:{{ categoria.color }}22;color:{{ categoria.color }}">
+                {% icon 'tag' 20 %}
+            </div>
+            <strong>{{ categoria.nombre }}</strong>
+        </a>
+    {% empty %}
+        <p>Todavía no hay categorías.</p>
+    {% endfor %}
+</div>
 
-    </div>
+<div style="display:flex;justify-content:space-between;align-items:center">
+    <h3>Destacados</h3>
+    <a href="{% url 'app_productos:catalogo' %}" style="font-size:14px;font-weight:600">Ver todo →</a>
+</div>
 
-</body>
-</html>
+<div class="grid grid-cols-4">
+    {% for item in items %}
+        <div class="card producto-card">
+            <div class="producto-imagen">
+                {% if item.promocion %}
+                    <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
+                {% endif %}
+                {% if item.producto.imagen %}
+                    <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+                {% else %}
+                    💊
+                {% endif %}
+            </div>
+
+            {% if item.producto.categoria %}
+                <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">
+                    {{ item.producto.categoria.nombre }}
+                </span>
+            {% endif %}
+
+            <h3 style="margin-top:10px;font-size:16px">
+                <a href="{% url 'app_productos:detalle' item.producto.pk %}" style="text-decoration:none;color:var(--text)">{{ item.producto.nombre }}</a>
+            </h3>
+            <p style="font-size:13px">{{ item.producto.descripcion|truncatewords:12 }}</p>
+
+            {% if item.producto.rating %}
+                <span class="estrellas">{% icon 'star' 14 %} {{ item.producto.rating|floatformat:1 }}<span class="num">({{ item.producto.rating|floatformat:1 }})</span></span>
+            {% endif %}
+
+            <div style="margin-top:8px">
+                {% if item.promocion %}<span class="precio-anterior">${{ item.producto.precio|peso }}</span>{% endif %}
+                <span class="precio-tienda {% if item.promocion %}con-descuento{% endif %}">${{ item.precio_final|peso }}</span>
+            </div>
+
+            <p class="stock-txt" style="margin-top:4px">
+                {% icon 'box' 14 %}
+                {% if item.producto.stock > 0 %}Stock: {{ item.producto.stock }} unidades{% else %}Sin stock{% endif %}
+            </p>
+
+            {% if item.producto.stock == 0 %}
+                <button class="btn ancho" disabled style="margin-top:10px;background:var(--border);color:var(--muted)">{% icon 'cart' 16 %} Sin stock</button>
+            {% elif user.is_authenticated and user.rol == 'cliente' %}
+                <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}" style="margin-top:10px">
+                    {% csrf_token %}
+                    <button type="submit" class="btn ancho gradiente">{% icon 'cart' 16 %} Agregar al carrito</button>
+                </form>
+            {% else %}
+                <a class="btn ancho gradiente" style="margin-top:10px" href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'cart' 16 %} Agregar al carrito</a>
+            {% endif %}
+        </div>
+    {% empty %}
+        <p class="vacio">Todavía no hay productos publicados.</p>
+    {% endfor %}
+</div>
+
+{% endblock %}

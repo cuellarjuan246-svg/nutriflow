@@ -1,57 +1,85 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_admin.html' %}
 
-    <title>Promociones | NutriFlow</title>
+{% block title %}Promociones | NutriFlow{% endblock %}
 
-    <style>
-        body {
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% block content %}
+<h1>Promociones</h1>
+<p>Los descuentos por producto también se crean desde "Productos → Editar". Acá puedes gestionarlos todos y crear cupones de carrito.</p>
 
-        .contenedor {
-            width: 500px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
+<div class="card" style="margin-bottom:20px">
+    <h3>Nueva promoción</h3>
+    <form method="post" action="{% url 'app_promociones:crear' %}">
+        {% csrf_token %}
+        <div class="grid grid-cols-3">
+            <div>
+                <label for="producto">Producto (opcional)</label>
+                <select id="producto" name="producto">
+                    <option value="">— Cupón de carrito —</option>
+                    {% for producto in productos %}
+                        <option value="{{ producto.id }}">{{ producto.nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="codigo">Código del cupón</label>
+                <input type="text" id="codigo" name="codigo" placeholder="DESCUENTO10">
+            </div>
+            <div>
+                <label for="porcentaje_descuento">% Descuento</label>
+                <input type="number" id="porcentaje_descuento" name="porcentaje_descuento" min="1" max="90" required>
+            </div>
+            <div>
+                <label for="fecha_inicio">Fecha inicio</label>
+                <input type="date" id="fecha_inicio" name="fecha_inicio" required>
+            </div>
+            <div>
+                <label for="fecha_fin">Fecha fin</label>
+                <input type="date" id="fecha_fin" name="fecha_fin" required>
+            </div>
+            <div style="align-self:end;display:flex;align-items:center;gap:8px">
+                <input type="checkbox" name="activa" style="width:18px;height:18px" checked> <span style="font-weight:600;font-size:14px">Activa</span>
+            </div>
+        </div>
+        <button type="submit" class="btn" style="margin-top:14px">Crear promoción</button>
+    </form>
+</div>
 
-        h1 {
-            color: #e14e78;
-        }
-
-        a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 18px;
-            color: white;
-            background: #e14e78;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="contenedor">
-        <h1>Bienvenido a Promociones</h1>
-
-        <p>
-            Aquí podrás crear y consultar las promociones
-            disponibles para los clientes de NutriFlow.
-        </p>
-
-        <a href="/">Volver al inicio</a>
-    </main>
-</body>
-</html>
+<div class="card" style="padding:0">
+<table class="tabla">
+    <thead>
+        <tr>
+            <th>Aplica a</th>
+            <th>Descuento</th>
+            <th>Vigencia</th>
+            <th>Estado</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for promo in promociones %}
+            <tr>
+                <td>{% if promo.producto %}{{ promo.producto.nombre }}{% else %}Cupón: {{ promo.codigo }}{% endif %}</td>
+                <td>{{ promo.porcentaje_descuento }}%</td>
+                <td>{{ promo.fecha_inicio }} → {{ promo.fecha_fin }}</td>
+                <td>{% if promo.esta_vigente %}<span class="badge-cat badge-exito">Vigente</span>{% else %}<span class="badge-cat badge-peligro">Inactiva</span>{% endif %}</td>
+                <td style="display:flex;gap:8px">
+                    <form method="post" action="{% url 'app_promociones:activar_desactivar' promo.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn secundario chico">
+                            {% if promo.activa %}Desactivar{% else %}Activar{% endif %}
+                        </button>
+                    </form>
+                    <form method="post" action="{% url 'app_promociones:eliminar' promo.pk %}"
+                          onsubmit="return confirm('¿Eliminar esta promoción?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn peligro chico">Eliminar</button>
+                    </form>
+                </td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">Todavía no hay promociones.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endblock %}

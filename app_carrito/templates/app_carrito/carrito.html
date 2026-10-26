@@ -1,57 +1,84 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends 'base_tienda.html' %}
+{% load nutriflow_extras %}
 
-    <title>Carrito | NutriFlow</title>
+{% block title %}Mi carrito | NutriFlow{% endblock %}
 
-    <style>
-        body {
-            margin: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: #eef7f6;
-        }
+{% block content %}
+<h1>Mi Carrito</h1>
+<a href="{% url 'app_productos:catalogo' %}" style="font-size:14px;font-weight:600">← Seguir comprando</a>
 
-        .contenedor {
-            width: 500px;
-            padding: 35px;
-            text-align: center;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 5px 18px #cccccc;
-        }
+{% if carrito.detalles.all %}
+<div class="layout-dos-columnas" style="margin-top:16px;display:grid;grid-template-columns:2fr 1fr;gap:20px">
+    <div class="card">
+        {% for detalle in carrito.detalles.all %}
+            <div class="item-carrito">
+                <div class="producto-imagen" style="width:70px;height:70px;font-size:26px;margin:0">
+                    {% if detalle.producto.imagen %}
+                        <img src="{{ detalle.producto.imagen }}" alt="">
+                    {% else %}💊{% endif %}
+                </div>
+                <div style="flex:1">
+                    <strong>{{ detalle.producto.nombre }}</strong>
+                    <p>{{ detalle.producto.descripcion|truncatewords:10 }}</p>
+                    <span class="precio-tienda" style="font-size:16px">${{ detalle.precio_unitario|peso }}</span>
+                </div>
+                <form method="post" action="{% url 'app_carrito:modificar_cantidad' detalle.pk %}" class="stepper">
+                    {% csrf_token %}
+                    <button type="submit" name="accion" value="decrementar">−</button>
+                    <span>{{ detalle.cantidad }}</span>
+                    <button type="submit" name="accion" value="incrementar">+</button>
+                </form>
+                <strong>${{ detalle.subtotal|peso }}</strong>
+                <form method="post" action="{% url 'app_carrito:eliminar' detalle.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-icono peligro">{% icon 'trash' 15 %}</button>
+                </form>
+            </div>
+        {% endfor %}
+    </div>
 
-        h1 {
-            color: #8c55b6;
-        }
+    <div class="card">
+        <h3>Resumen del Pedido</h3>
+        <div class="resumen-linea">
+            <span>Subtotal</span><span>${{ carrito.subtotal|peso }}</span>
+        </div>
+        {% if carrito.descuento > 0 %}
+            <div class="resumen-linea">
+                <span>Descuento</span><span style="color:var(--rojo)">-${{ carrito.descuento|peso }}</span>
+            </div>
+        {% endif %}
+        <div class="resumen-linea total">
+            <span>Total</span><span>${{ carrito.total|peso }}</span>
+        </div>
 
-        a {
-            display: inline-block;
-            margin-top: 15px;
-            padding: 10px 18px;
-            color: white;
-            background: #8c55b6;
-            border-radius: 6px;
-            text-decoration: none;
-        }
-    </style>
-</head>
+        <form method="post" action="{% url 'app_carrito:aplicar_cupon' %}" style="margin-top:16px">
+            {% csrf_token %}
+            <label for="codigo">Código de descuento</label>
+            <div style="display:flex;gap:8px">
+                <input type="text" id="codigo" name="codigo" placeholder="Ingresa tu código" value="{{ carrito.cupon_codigo }}">
+                <button type="submit" class="btn secundario">Aplicar</button>
+            </div>
+        </form>
+        <p style="margin-top:6px;font-size:13px">💡 Prueba: DESCUENTO10</p>
 
-<body>
-    <main class="contenedor">
-        <h1>Bienvenido al Carrito</h1>
-
-        <p>
-            Aquí podrás consultar los productos seleccionados
-            antes de realizar la compra.
-        </p>
-
-        <a href="/">Volver al inicio</a>
-    </main>
-</body>
-</html>
+        <form method="post" action="{% url 'app_carrito:finalizar_compra' %}" style="margin-top:16px">
+            {% csrf_token %}
+            <label for="metodo_pago">Método de Pago</label>
+            <select id="metodo_pago" name="metodo_pago">
+                <option value="efectivo">Efectivo</option>
+                <option value="tarjeta" selected>Tarjeta</option>
+                <option value="transferencia">Transferencia</option>
+            </select>
+            <button type="submit" class="btn gradiente ancho" style="margin-top:16px">Finalizar Compra</button>
+        </form>
+    </div>
+</div>
+{% else %}
+    <div class="vacio">
+        <div class="carrito-vacio-icono">{% icon 'bag' 40 %}</div>
+        <h3>Tu carrito está vacío</h3>
+        <p>Agrega productos para comenzar tu compra</p>
+        <a class="btn gradiente" href="{% url 'app_productos:catalogo' %}">← Ir al catálogo</a>
+    </div>
+{% endif %}
+{% endblock %}

@@ -6,9 +6,7 @@ app_name = 'app_vendedor'
 
 
 urlpatterns = [
-    path(
-        '',
-        views.inicio_vendedor,
-        name='bienvenido'
-    ),
+    path('', views.punto_de_venta, name='punto_de_venta'),
+    path('cliente/', views.seleccionar_cliente, name='seleccionar_cliente'),
+    path('finalizar/', views.finalizar_venta, name='finalizar_venta'),
 ]

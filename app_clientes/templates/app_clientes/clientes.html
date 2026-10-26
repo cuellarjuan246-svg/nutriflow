@@ -1,222 +1,77 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% extends base_template %}
 
-    <title>Clientes | NutriFlow</title>
+{% block title %}
+    {% if vista == 'registro' %}Crear cuenta | NutriFlow
+    {% elif vista == 'perfil' %}Mi perfil | NutriFlow
+    {% endif %}
+{% endblock %}
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% block content %}
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(120deg, #eef7ff, #effcf5);
-        }
+{% if vista == 'registro' %}
+    <div class="login-wrap">
+        <div class="login-caja">
+            {% include '_mensajes.html' %}
+            <div class="login-logo">🛍</div>
+            <h1>Sistema de Ventas</h1>
+            <p class="subtitulo">Gestión de Suplementos Deportivos</p>
 
-        .login {
-            width: 420px;
-            padding: 32px;
-            background: white;
-            border: 1px solid #dddddd;
-            border-radius: 15px;
-            box-shadow: 0 15px 35px #ccd8d5;
-        }
+            <nav class="role-tabs">
+                <a href="{% url 'app_usuarios:login' %}?rol=administrador">👤 Admin</a>
+                <a href="{% url 'app_usuarios:login' %}?rol=vendedor">🛍 Vendedor</a>
+                <a href="{% url 'app_usuarios:login' %}?rol=cliente" class="activo">◉ Cliente</a>
+            </nav>
 
-        .logo {
-            width: 65px;
-            height: 65px;
-            margin: auto;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 50%;
-            color: white;
-            font-size: 30px;
-            background: linear-gradient(135deg, #00bd84, #009cff);
-        }
+            <form method="post">
+                {% csrf_token %}
+                <label for="nombre">Nombre completo *</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Juan Pérez" value="{{ datos.nombre }}" required>
 
-        h1 {
-            margin-bottom: 8px;
-            text-align: center;
-        }
+                <label for="email">Correo electrónico *</label>
+                <input type="email" id="email" name="email" placeholder="juan@ejemplo.com" value="{{ datos.email }}" required>
 
-        .subtitulo {
-            margin-bottom: 25px;
-            text-align: center;
-            color: #6d7180;
-        }
+                <label for="password">Contraseña *</label>
+                <input type="password" id="password" name="password" placeholder="Mínimo 6 caracteres" required>
 
-        .roles {
-            display: flex;
-            padding: 4px;
-            margin-bottom: 28px;
-            background: #ededf1;
-            border-radius: 12px;
-        }
+                <label for="telefono">Teléfono</label>
+                <input type="tel" id="telefono" name="telefono" placeholder="3001234567" value="{{ datos.telefono }}">
 
-        .roles a {
-            width: 33.33%;
-            padding: 9px 3px;
-            text-align: center;
-            text-decoration: none;
-            color: black;
-            border-radius: 10px;
-        }
+                <label for="direccion">Dirección</label>
+                <input type="text" id="direccion" name="direccion" placeholder="Calle 123 #45-67" value="{{ datos.direccion }}">
 
-        .roles .activo {
-            background: white;
-            box-shadow: 0 1px 4px #cccccc;
-        }
+                <button type="submit" class="btn ancho" style="margin-top:18px">Crear cuenta</button>
+            </form>
 
-        label {
-            display: block;
-            margin: 15px 0 7px;
-        }
+            <p style="text-align:center;margin-top:16px">
+                ¿Ya tienes cuenta?
+                <a href="{% url 'app_usuarios:login' %}?rol=cliente">Iniciar sesión</a>
+            </p>
+        </div>
+    </div>
 
-        input {
-            width: 100%;
-            padding: 13px;
-            border: none;
-            border-radius: 8px;
-            background: #f0f0f3;
-            font-size: 15px;
-        }
+{% elif vista == 'perfil' %}
+    <h1>Mi perfil</h1>
 
-        button {
-            width: 100%;
-            padding: 13px;
-            margin-top: 18px;
-            border: none;
-            border-radius: 8px;
-            background: #2165f5;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
+    <div class="card" style="max-width:480px">
+        <form method="post">
+            {% csrf_token %}
+            <label for="nombre">Nombre completo</label>
+            <input type="text" id="nombre" name="nombre" value="{{ user.first_name }}">
 
-        button:hover {
-            background: #174fc5;
-        }
+            <label for="email">Correo electrónico</label>
+            <input type="email" value="{{ user.email }}" disabled>
 
-        .registro {
-            margin-top: 18px;
-            text-align: center;
-        }
+            <label for="telefono">Teléfono</label>
+            <input type="tel" id="telefono" name="telefono" value="{{ user.telefono }}">
 
-        .registro a {
-            color: #2165f5;
-            font-weight: bold;
-            text-decoration: none;
-        }
+            <label for="direccion">Dirección</label>
+            <input type="text" id="direccion" name="direccion" value="{{ user.direccion }}">
 
-        .registro a:hover {
-            text-decoration: underline;
-        }
+            <p style="margin-top:14px">🏆 Puntos acumulados: <strong>{{ user.cliente.puntos_acumulados }}</strong></p>
 
-        .mensaje {
-            margin-top: 22px;
-            padding: 15px;
-            text-align: center;
-            color: #173b88;
-            background: #edf4ff;
-            border-radius: 7px;
-        }
-
-        .seguridad {
-            margin-top: 20px;
-            padding: 14px;
-            text-align: center;
-            color: #174bc0;
-            border: 1px solid #9fc3ff;
-            border-radius: 10px;
-            font-size: 14px;
-        }
-    </style>
-</head>
-
-<body>
-    <main class="login">
-
-        <div class="logo">🛍</div>
-
-        <h1>Sistema de Ventas</h1>
-
-        <p class="subtitulo">
-            Gestión de Suplementos Deportivos
-        </p>
-
-        <nav class="roles">
-            <a href="/app_administrador/">
-                👤 Admin
-            </a>
-
-            <a href="/app_vendedor/">
-                🛍 Vendedor
-            </a>
-
-            <a href="/app_clientes/" class="activo">
-                ◉ Cliente
-            </a>
-        </nav>
-
-        <form>
-            <label for="correo">
-                Correo electrónico
-            </label>
-
-            <input
-                type="email"
-                id="correo"
-                name="correo"
-                placeholder="cliente@ejemplo.com"
-                required
-            >
-
-            <label for="contrasena">
-                Contraseña
-            </label>
-
-            <input
-                type="password"
-                id="contrasena"
-                name="contrasena"
-                placeholder="Ingrese su contraseña"
-                required
-            >
-
-            <button type="submit">
-                Ingresar como Cliente
-            </button>
+            <button type="submit" class="btn" style="margin-top:10px">Guardar cambios</button>
         </form>
+    </div>
+{% endif %}
 
-        <p class="registro">
-            ¿No tienes una cuenta?
-
-            <a href="{% url 'app_clientes:registro' %}">
-                Crear cuenta
-            </a>
-        </p>
-
-        <div class="mensaje">
-            👤 Acceso para clientes de NutriFlow
-        </div>
-
-        <div class="seguridad">
-            🔒 <strong>Sistema de Autenticación Seguro</strong>
-
-            <br><br>
-
-            Ingresa con tus credenciales para continuar
-        </div>
-
-    </main>
-</body>
-</html>
+{% endblock %}
