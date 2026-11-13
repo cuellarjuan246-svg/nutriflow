@@ -1,9 +1,15 @@
 {% extends 'base_admin.html' %}
 {% load nutriflow_extras %}
 
-{% block title %}Categorías | NutriFlow{% endblock %}
+{% block title %}
+    {% if vista == 'detalle' %}{{ categoria.nombre }} | Categorías
+    {% else %}Categorías | NutriFlow
+    {% endif %}
+{% endblock %}
 
 {% block content %}
+
+{% if vista == 'lista' %}
 <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
     <div>
         <h1>Categorías</h1>
@@ -20,11 +26,11 @@
         {% csrf_token %}
         <div class="grid grid-cols-3">
             <div>
-                <label for="nombre">Nombre</label>
-                <input type="text" id="nombre" name="nombre" placeholder="Ej: Proteínas" required>
+                <label for="nombre">Nombre *</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Ej: Proteínas">
             </div>
             <div>
-                <label for="color">Color</label>
+                <label for="color">Color *</label>
                 <input type="color" id="color" name="color" value="#2563eb">
             </div>
             <div style="align-self:end">
@@ -37,7 +43,7 @@
 <div class="grid grid-cols-3">
     {% for categoria in categorias %}
         <div class="card">
-            <div style="display:flex;align-items:center;gap:12px">
+            <a href="{% url 'app_categorias:detalle' categoria.pk %}" style="text-decoration:none;color:inherit;display:flex;align-items:center;gap:12px">
                 <div class="cat-icono-color" style="background:{{ categoria.color }}22;color:{{ categoria.color }}">
                     {% icon 'tag' 20 %}
                 </div>
@@ -45,13 +51,17 @@
                     <strong style="font-size:16px">{{ categoria.nombre }}</strong>
                     <p style="margin:0;font-size:13px">{{ categoria.total_productos }} producto{{ categoria.total_productos|pluralize }}</p>
                 </div>
+            </a>
+
+            <div style="display:flex;gap:8px;margin-top:12px">
+                <a href="{% url 'app_categorias:detalle' categoria.pk %}" class="btn secundario chico">{% icon 'search' 14 %} Consultar</a>
             </div>
 
-            <details style="margin-top:14px">
+            <details style="margin-top:10px">
                 <summary class="btn secundario chico" style="display:inline-flex">{% icon 'edit' 14 %} Editar</summary>
                 <form method="post" action="{% url 'app_categorias:editar' categoria.pk %}" style="margin-top:12px">
                     {% csrf_token %}
-                    <input type="text" name="nombre" value="{{ categoria.nombre }}" required>
+                    <input type="text" name="nombre" value="{{ categoria.nombre }}">
                     <input type="color" name="color" value="{{ categoria.color }}" style="margin-top:8px">
                     <button type="submit" class="btn chico" style="margin-top:8px">Guardar</button>
                 </form>
@@ -66,4 +76,42 @@
         <p>Todavía no hay categorías registradas.</p>
     {% endfor %}
 </div>
+
+{% elif vista == 'detalle' %}
+<a href="{% url 'app_categorias:lista' %}" style="font-size:14px;font-weight:600">← Volver a categorías</a>
+
+<div class="card" style="margin-top:14px;display:flex;align-items:center;gap:14px">
+    <div class="cat-icono-color" style="width:56px;height:56px;background:{{ categoria.color }}22;color:{{ categoria.color }}">
+        {% icon 'tag' 26 %}
+    </div>
+    <div>
+        <h1 style="margin:0">{{ categoria.nombre }}</h1>
+        <p style="margin:0">ID de categoría: {{ categoria.pk }} · {{ productos.count }} producto{{ productos.count|pluralize }}</p>
+    </div>
+</div>
+
+<h3 style="margin-top:22px">Productos en esta categoría</h3>
+<div class="card" style="padding:0">
+<table class="tabla">
+    <thead><tr><th>Producto</th><th>Precio</th><th>Stock</th><th>Estado</th><th></th></tr></thead>
+    <tbody>
+        {% for producto in productos %}
+            <tr>
+                <td style="font-weight:600">{{ producto.nombre }}</td>
+                <td>${{ producto.precio|peso }}</td>
+                <td>{{ producto.stock }}</td>
+                <td>
+                    {% if producto.estado %}<span class="badge-cat badge-exito">Activo</span>
+                    {% else %}<span class="badge-cat badge-peligro">Inactivo</span>{% endif %}
+                </td>
+                <td><a href="{% url 'app_productos:editar' producto.pk %}" class="btn secundario chico">{% icon 'edit' 14 %} Editar</a></td>
+            </tr>
+        {% empty %}
+            <tr><td colspan="5">Esta categoría todavía no tiene productos.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}
+
 {% endblock %}

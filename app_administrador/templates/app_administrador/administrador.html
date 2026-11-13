@@ -4,6 +4,8 @@
 {% block title %}
     {% if vista == 'dashboard' %}Dashboard | NutriFlow
     {% elif vista == 'vendedores' %}Vendedores | NutriFlow
+    {% elif vista == 'venta_rapida' %}Venta Rápida | NutriFlow
+    {% elif vista == 'ayuda' %}Manual de Usuario | NutriFlow
     {% endif %}
 {% endblock %}
 
@@ -66,14 +68,20 @@
         <h3>Nuevo vendedor</h3>
         <form method="post">
             {% csrf_token %}
-            <label for="nombre">Nombre completo</label>
-            <input type="text" id="nombre" name="nombre" required>
+            <label for="nombre">Nombre completo *</label>
+            <input type="text" id="nombre" name="nombre">
 
-            <label for="email">Correo electrónico</label>
-            <input type="email" id="email" name="email" required>
+            <label for="email">Correo electrónico *</label>
+            <input type="email" id="email" name="email">
 
-            <label for="password">Contraseña temporal</label>
-            <input type="password" id="password" name="password" required>
+            <label for="password">Contraseña temporal *</label>
+            <input type="password" id="password" name="password">
+
+            <label for="telefono">Teléfono *</label>
+            <input type="tel" id="telefono" name="telefono" placeholder="3001234567">
+
+            <label for="direccion">Dirección *</label>
+            <input type="text" id="direccion" name="direccion" placeholder="Calle 123 #45-67">
 
             <button type="submit" class="btn" style="margin-top:14px">{% icon 'plus' 16 %} Registrar vendedor</button>
         </form>
@@ -85,8 +93,8 @@
         <tbody>
             {% for vendedor in vendedores %}
                 <tr>
-                    <td style="font-weight:600">{{ vendedor.usuario.get_full_name }}</td>
-                    <td>{{ vendedor.usuario.email }}</td>
+                    <td style="font-weight:600">{{ vendedor.get_full_name }}</td>
+                    <td>{{ vendedor.email }}</td>
                 </tr>
             {% empty %}
                 <tr><td colspan="2">Todavía no hay vendedores registrados.</td></tr>
@@ -94,6 +102,189 @@
         </tbody>
     </table>
     </div>
+
+{% elif vista == 'venta_rapida' %}
+    <h1>{% icon 'bolt' 26 %} Venta Rápida</h1>
+    <p>Para un cliente que llega a la tienda sin querer registrarse: se vende como "Cliente ocasional".</p>
+
+    <div class="card">
+        <form method="get" class="toolbar">
+            <div class="campo-buscar">
+                {% icon 'scan' 16 %}
+                <input type="search" name="q" value="{{ q }}" placeholder="Escanea el código o escribe el nombre del producto...">
+            </div>
+            <button type="submit" class="btn amarillo">Buscar</button>
+        </form>
+
+        {% if items %}
+            <div class="grid grid-cols-3" style="margin-top:14px">
+                {% for item in items %}
+                    <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="pos-prod-tile" style="width:100%" {% if item.producto.stock == 0 %}disabled{% endif %}>
+                            <strong>{{ item.producto.nombre }}</strong>
+                            <span class="precio-tienda" style="font-size:15px">${{ item.precio_final|peso }}</span>
+                            <span class="stock-txt">Stock: {{ item.producto.stock }}</span>
+                        </button>
+                    </form>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="margin-top:16px;max-width:480px">
+        <h3>Carrito de Venta Rápida</h3>
+        {% if carrito.detalles.all %}
+            {% for detalle in carrito.detalles.all %}
+                <div class="item-carrito">
+                    <div style="flex:1">
+                        <strong style="font-size:14px">{{ detalle.producto.nombre }}</strong>
+                        <p style="margin:0;font-size:13px">${{ detalle.precio_unitario|peso }}</p>
+                    </div>
+                    <form method="post" action="{% url 'app_carrito:modificar_cantidad' detalle.pk %}" class="stepper">
+                        {% csrf_token %}
+                        <button type="submit" name="accion" value="decrementar">−</button>
+                        <span>{{ detalle.cantidad }}</span>
+                        <button type="submit" name="accion" value="incrementar">+</button>
+                    </form>
+                </div>
+            {% endfor %}
+
+            <div class="resumen-linea total">
+                <span>Total:</span><span>${{ carrito.total|peso }}</span>
+            </div>
+
+            <form method="post" action="{% url 'app_administrador:venta_rapida_cobrar' %}" style="margin-top:14px">
+                {% csrf_token %}
+                <label>Método de Pago</label>
+                <div class="metodo-pago-grid">
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="efectivo" checked>
+                        {% icon 'cash' 20 %} Efectivo
+                    </label>
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="tarjeta">
+                        {% icon 'card' 20 %} Tarjeta
+                    </label>
+                    <label class="metodo-pago-opcion">
+                        <input type="radio" name="metodo_pago" value="transferencia">
+                        {% icon 'phone' 20 %} Transfer
+                    </label>
+                </div>
+                <button type="submit" class="btn amarillo ancho" style="margin-top:14px;font-size:16px">
+                    {% icon 'bolt' 18 %} Cobrar
+                </button>
+            </form>
+        {% else %}
+            <p class="vacio">Busca un producto arriba para empezar a cobrar.</p>
+        {% endif %}
+    </div>
+
+{% elif vista == 'ayuda' %}
+    <h1>{% icon 'help' 26 %} Manual de Usuario</h1>
+    <p>Guía rápida de cada sección del panel de administrador. Da clic en una pregunta para abrirla.</p>
+
+    <div class="card" style="margin-bottom:16px;max-width:560px">
+        <h3>{% icon 'fingerprint' 20 %} Autenticación biométrica</h3>
+        {% if credenciales_biometricas %}
+            <p>✅ Tienes {{ credenciales_biometricas|length }} llave{{ credenciales_biometricas|length|pluralize }} de acceso registrada{{ credenciales_biometricas|length|pluralize }} en este navegador. Desde la pantalla de inicio de sesión puedes usar <strong>Acceso con huella</strong> en vez de escribir tu contraseña.</p>
+            {% for credencial in credenciales_biometricas %}
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid var(--border)">
+                    <span style="font-size:13px">Registrada el {{ credencial.fecha_registro|date:'d/m/Y H:i' }}</span>
+                    <button type="button" class="btn peligro chico" data-eliminar-credencial="{{ credencial.pk }}">Quitar</button>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>Registra tu huella, rostro o PIN de este dispositivo para entrar sin escribir la contraseña la próxima vez. Requiere un navegador compatible con WebAuthn (Chrome, Edge) y un sensor biométrico o PIN configurado en tu equipo.</p>
+        {% endif %}
+        <button type="button" id="btn-registrar-huella" class="btn oscuro" style="margin-top:8px">
+            {% icon 'fingerprint' 16 %} Registrar una llave en este dispositivo
+        </button>
+        <p id="huella-estado" style="margin-top:8px;font-size:13px"></p>
+    </div>
+
+    <div class="card">
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Qué muestra el Dashboard?</summary>
+            <p style="padding:8px 0">Ingresos de hoy, pedidos de hoy, el producto más vendido, cuántos productos tienen stock bajo, y las ventas más recientes. Haz clic en una venta reciente para ver su comprobante completo.</p>
+        </details>
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Cómo agrego o edito un producto?</summary>
+            <p style="padding:8px 0">En <strong>Productos</strong>, clic en <strong>+ Agregar Producto</strong> (o <strong>Editar</strong> sobre uno existente). Nombre, precio, stock, categoría y descripción son obligatorios; si falta alguno, el formulario te lo indica. El interruptor junto a cada producto lo activa/desactiva sin borrarlo.</p>
+        </details>
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Cómo creo una promoción o un cupón?</summary>
+            <p style="padding:8px 0">Desde el formulario de un producto, activa <strong>🔥 Agregar Descuento por Tiempo Limitado</strong>. O desde <strong>Promociones</strong>, deja el producto vacío y escribe un código para un cupón de carrito.</p>
+        </details>
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Cómo consulto ventas de una fecha específica?</summary>
+            <p style="padding:8px 0">En <strong>Ventas</strong> (Reportes), elige <strong>Fecha / rango personalizado</strong> y completa "Desde" y "Hasta" (puedes dejar ambas fechas iguales para un solo día).</p>
+        </details>
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Cómo registro una venta rápida de mostrador?</summary>
+            <p style="padding:8px 0">Usa el botón amarillo <strong>Venta Rápida</strong> del menú: busca o escanea el producto, confirma la cantidad y el método de pago, y da clic en <strong>Cobrar</strong>. Se registra como "Cliente ocasional" y descuenta el stock al instante.</p>
+        </details>
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-weight:700;padding:8px 0">¿Cómo doy de alta un vendedor?</summary>
+            <p style="padding:8px 0">En <strong>Vendedores</strong>, completa nombre, correo, contraseña temporal, teléfono y dirección. El sistema no deja crear dos cuentas con el mismo correo.</p>
+        </details>
+        <p style="margin-top:14px;font-size:13px">¿Necesitas más detalle? Consulta el Manual de Usuario completo compartido por el equipo del proyecto (incluye las guías de Cliente y Vendedor).</p>
+    </div>
+
+    <script>
+    (function() {
+        function getCookie(nombre) {
+            const match = document.cookie.match('(^|;)\\s*' + nombre + '\\s*=\\s*([^;]+)');
+            return match ? decodeURIComponent(match.pop()) : '';
+        }
+
+        const botonRegistrar = document.getElementById('btn-registrar-huella');
+        const estado = document.getElementById('huella-estado');
+
+        if (botonRegistrar) {
+            botonRegistrar.addEventListener('click', async function() {
+                if (!window.PublicKeyCredential) {
+                    estado.textContent = 'Este navegador no soporta autenticación biométrica (WebAuthn).';
+                    return;
+                }
+                estado.textContent = 'Abriendo el diálogo del sistema (huella, rostro o PIN)...';
+                try {
+                    const resOpciones = await fetch('{% url "app_administrador:biometria_registro_opciones" %}');
+                    if (!resOpciones.ok) throw new Error('No se pudieron generar las opciones de registro.');
+                    const opciones = await resOpciones.json();
+                    const credencial = await navigator.credentials.create({
+                        publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(opciones)
+                    });
+                    const resVerificar = await fetch('{% url "app_administrador:biometria_registro_verificar" %}', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                        body: JSON.stringify(credencial.toJSON())
+                    });
+                    const verificacion = await resVerificar.json();
+                    if (verificacion.ok) {
+                        estado.textContent = '✅ Llave registrada correctamente.';
+                        setTimeout(function() { window.location.reload(); }, 900);
+                    } else {
+                        estado.textContent = '❌ ' + (verificacion.error || 'No se pudo registrar la llave.');
+                    }
+                } catch (error) {
+                    estado.textContent = '❌ ' + error.message;
+                }
+            });
+        }
+
+        document.querySelectorAll('[data-eliminar-credencial]').forEach(function(boton) {
+            boton.addEventListener('click', async function() {
+                const id = boton.getAttribute('data-eliminar-credencial');
+                await fetch('/app_administrador/biometria/credencial/' + id + '/eliminar/', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': getCookie('csrftoken') }
+                });
+                window.location.reload();
+            });
+        });
+    })();
+    </script>
 {% endif %}
 
 {% endblock %}

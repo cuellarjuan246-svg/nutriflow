@@ -1,0 +1,32 @@
+# Blueprint de Render: crea el servicio web de NutriFlow (plan gratis).
+# La base de datos PostgreSQL va en Neon (gratis y no se vence); su URL se pega en DATABASE_URL.
+services:
+  - type: web
+    name: nutriflow
+    runtime: python
+    plan: free
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi:application
+    envVars:
+      - key: DEBUG
+        value: "False"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: VENDEDOR_PASSWORD
+        sync: false
+      - key: EMAIL_USUARIO
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_NUMERO
+        sync: false

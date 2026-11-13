@@ -10,22 +10,62 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Quick-start development settings - unsuitable for production
-# See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+def _cargar_env(ruta):
+    # Lector mínimo de .env (CLAVE=valor) para no versionar credenciales.
+    if not ruta.exists():
+        return
+    for linea in ruta.read_text(encoding='utf-8').splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith('#') or '=' not in linea:
+            continue
+        clave, valor = linea.split('=', 1)
+        os.environ.setdefault(clave.strip(), valor.strip().strip('"').strip("'"))
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-*4be1x(g#rq79#(z+8sm1wpge7cyc1kz0hqch74l5+ulwc)zl&'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+_cargar_env(BASE_DIR / '.env')
 
-ALLOWED_HOSTS = []
+
+# Desarrollo vs producción
+# En el host (Render) se definen DEBUG=False, SECRET_KEY, DATABASE_URL y ALLOWED_HOSTS
+# como variables de entorno. En tu PC no hace falta nada: queda en modo desarrollo.
+# https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
+
+DEBUG = os.environ.get('DEBUG', 'True').lower() in ('1', 'true', 'yes')
+
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-solo-para-desarrollo-local-no-usar-en-produccion',
+)
+if not DEBUG and SECRET_KEY.startswith('django-insecure'):
+    raise RuntimeError('Define la variable de entorno SECRET_KEY en producción.')
+
+
+def _lista(variable, por_defecto=''):
+    return [x.strip() for x in os.environ.get(variable, por_defecto).split(',') if x.strip()]
+
+
+ALLOWED_HOSTS = _lista('ALLOWED_HOSTS', 'localhost,127.0.0.1')
+# Render entrega el nombre del servicio (ej. nutriflow.onrender.com) en esta variable.
+if os.environ.get('RENDER_EXTERNAL_HOSTNAME'):
+    ALLOWED_HOSTS.append(os.environ['RENDER_EXTERNAL_HOSTNAME'])
+
+CSRF_TRUSTED_ORIGINS = [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1')]
+
+if not DEBUG:
+    # Render atiende HTTPS y pasa la petición a Django por HTTP con este encabezado.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30
+    SECURE_CONTENT_TYPE_NOSNIFF = True
 
 
 # Application definition
@@ -56,6 +96,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -87,12 +128,23 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# En tu PC: SQLite. En el host: PostgreSQL leído de DATABASE_URL.
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,
+            ssl_require=os.environ['DATABASE_URL'].startswith('postgres'),
+        ),
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -119,7 +171,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Bogota'
 
 USE_I18N = True
 
@@ -131,6 +183,16 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATICFILES_DIRS = [BASE_DIR / 'static']
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
 
 
 # Autenticación
@@ -144,8 +206,47 @@ LOGOUT_REDIRECT_URL = 'app_usuarios:login'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_USUARIO = os.environ.get('EMAIL_USUARIO', '')
+EMAIL_CLAVE_APP = os.environ.get('EMAIL_CLAVE_APP', '')
+BREVO_API_KEY = os.environ.get('BREVO_API_KEY', '')
+
+if BREVO_API_KEY and EMAIL_USUARIO:
+    # En Render (plan gratis bloquea SMTP): envío por la API HTTPS de Brevo.
+    # EMAIL_USUARIO debe estar verificado como remitente en Brevo.
+    MAILERS = {
+        'default': {
+            'BACKEND': 'app_usuarios.correo_brevo.BrevoBackend',
+            'OPTIONS': {'api_key': BREVO_API_KEY},
+        },
+    }
+    DEFAULT_FROM_EMAIL = f'NutriFlow <{EMAIL_USUARIO}>'
+elif EMAIL_USUARIO and EMAIL_CLAVE_APP:
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            'OPTIONS': {
+                'host': 'smtp.gmail.com',
+                'port': 587,
+                'username': EMAIL_USUARIO,
+                'password': EMAIL_CLAVE_APP,
+                'use_tls': True,
+                'timeout': 15,
+            },
+        },
+    }
+    DEFAULT_FROM_EMAIL = f'NutriFlow <{EMAIL_USUARIO}>'
+else:
+    # Sin credenciales: los correos se imprimen en la terminal del servidor.
+    MAILERS = {
+        'default': {
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+    DEFAULT_FROM_EMAIL = 'NutriFlow <no-reply@nutriflow.local>'
+
+CODIGO_VERIFICACION_MINUTOS = 15
+
+# SMS (Twilio) para verificar el teléfono. Sin estos datos el SMS se muestra en la consola.
+TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
+TWILIO_NUMERO = os.environ.get('TWILIO_NUMERO', '')

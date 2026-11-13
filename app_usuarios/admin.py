@@ -8,7 +8,7 @@ from .models import Notificacion, Usuario
 class UsuarioAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         ('Datos de NutriFlow', {
-            'fields': ('telefono', 'direccion', 'rol', 'foto_perfil'),
+            'fields': ('telefono', 'direccion', 'rol'),
         }),
     )
     list_display = ('username', 'email', 'rol', 'is_active')

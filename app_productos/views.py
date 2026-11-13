@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 
 from app_categorias.models import Categoria
 from app_usuarios.decorators import rol_requerido
+from app_usuarios.validaciones import campos_faltantes, mensaje_campos_faltantes
 
 from .models import Producto
 
@@ -66,7 +67,7 @@ def catalogo(request):
 def detalle(request, pk):
     producto = get_object_or_404(Producto, pk=pk, estado=True)
     item = con_promocion([producto])[0]
-    resenas = producto.resena_set.select_related('cliente__usuario').all()
+    resenas = producto.resena_set.select_related('cliente').all()
     return render(request, TEMPLATE, {
         'vista': 'detalle',
         'base_template': 'base_tienda.html',
@@ -120,43 +121,70 @@ def guardar(request, pk=None):
     }
 
     if request.method == 'POST':
-        producto.nombre = request.POST.get('nombre', '').strip()
-        producto.categoria_id = request.POST.get('categoria') or None
-        producto.descripcion = request.POST.get('descripcion', '').strip()
-        producto.objetivo = request.POST.get('objetivo', '').strip()
-        producto.modo_uso = request.POST.get('modo_uso', '').strip()
-        producto.ingredientes = request.POST.get('ingredientes', '').strip()
-        producto.imagen = request.POST.get('imagen', '').strip()
-        producto.codigo_qr = request.POST.get('codigo_qr', '').strip()
+        nombre = request.POST.get('nombre', '').strip()
+        categoria_id = request.POST.get('categoria') or ''
+        descripcion = request.POST.get('descripcion', '').strip()
+        precio = request.POST.get('precio', '').strip()
+        stock = request.POST.get('stock', '').strip()
+        objetivo = request.POST.get('objetivo', '').strip()
+        modo_uso = request.POST.get('modo_uso', '').strip()
+        ingredientes = request.POST.get('ingredientes', '').strip()
+        imagen = request.POST.get('imagen', '').strip()
+        codigo_qr = request.POST.get('codigo_qr', '').strip()
+
+        faltantes = campos_faltantes([
+            ('Nombre del Producto', nombre),
+            ('Precio', precio),
+            ('Stock', stock),
+            ('Categoría', categoria_id),
+            ('Descripción', descripcion),
+        ])
+
+        if faltantes:
+            messages.error(request, mensaje_campos_faltantes(faltantes))
+            producto.nombre = nombre
+            producto.descripcion = descripcion
+            producto.objetivo = objetivo
+            producto.modo_uso = modo_uso
+            producto.ingredientes = ingredientes
+            producto.imagen = imagen
+            producto.codigo_qr = codigo_qr
+            return render(request, TEMPLATE, contexto_base)
+
+        producto.nombre = nombre
+        producto.categoria_id = categoria_id
+        producto.descripcion = descripcion
+        producto.objetivo = objetivo
+        producto.modo_uso = modo_uso
+        producto.ingredientes = ingredientes
+        producto.imagen = imagen
+        producto.codigo_qr = codigo_qr
         producto.estado = bool(request.POST.get('estado'))
 
         try:
-            producto.precio = request.POST.get('precio', '0')
-            producto.stock = request.POST.get('stock', '0')
+            producto.precio = precio
+            producto.stock = stock
         except (TypeError, ValueError):
             messages.error(request, 'Precio y stock deben ser numéricos.')
             return render(request, TEMPLATE, contexto_base)
 
-        if not producto.nombre:
-            messages.error(request, 'El nombre del producto es obligatorio.')
-        else:
-            producto.save()
+        producto.save()
 
-            if request.POST.get('agregar_descuento'):
-                Promocion.objects.update_or_create(
-                    producto=producto,
-                    defaults=dict(
-                        porcentaje_descuento=request.POST.get('descuento_porcentaje', 10),
-                        fecha_inicio=request.POST.get('descuento_inicio') or None,
-                        fecha_fin=request.POST.get('descuento_fin') or None,
-                        activa=True,
-                    )
+        if request.POST.get('agregar_descuento'):
+            Promocion.objects.update_or_create(
+                producto=producto,
+                defaults=dict(
+                    porcentaje_descuento=request.POST.get('descuento_porcentaje', 10),
+                    fecha_inicio=request.POST.get('descuento_inicio') or None,
+                    fecha_fin=request.POST.get('descuento_fin') or None,
+                    activa=True,
                 )
-            elif promo_actual:
-                promo_actual.desactivar()
+            )
+        elif promo_actual:
+            promo_actual.desactivar()
 
-            messages.success(request, 'Producto guardado correctamente.')
-            return redirect('app_productos:lista_admin')
+        messages.success(request, 'Producto guardado correctamente.')
+        return redirect('app_productos:lista_admin')
 
     return render(request, TEMPLATE, contexto_base)
 

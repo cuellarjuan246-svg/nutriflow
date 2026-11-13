@@ -1,20 +1,27 @@
-from django.conf import settings
+from django.contrib.auth.models import UserManager
 from django.db import models
 
 from app_productos.models import Producto
+from app_usuarios.models import Usuario
 
 
-class Cliente(models.Model):
-    usuario = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cliente'
-    )
+class Cliente(Usuario):
+    """Especialización de Usuario (herencia real de Django) para el rol cliente."""
+
+    objects = UserManager()
+
     puntos_acumulados = models.PositiveIntegerField(default=0)
 
-    def __str__(self):
-        return self.usuario.get_full_name() or self.usuario.username
+    class Meta:
+        verbose_name = 'cliente'
+        verbose_name_plural = 'clientes'
+
+    def save(self, *args, **kwargs):
+        self.rol = Usuario.ROL_CLIENTE
+        super().save(*args, **kwargs)
 
     def ver_historial_compras(self):
-        return self.usuario.compras.all()
+        return self.compras.all()
 
 
 class Resena(models.Model):

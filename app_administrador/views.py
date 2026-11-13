@@ -1,11 +1,12 @@
 from django.contrib import messages
 from django.contrib.auth import get_user_model
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.utils import timezone
 
 from app_productos.models import Producto
 from app_usuarios.decorators import rol_requerido
+from app_usuarios.validaciones import campos_faltantes, mensaje_campos_faltantes
 from app_ventas.models import DetalleVenta, Venta
 from app_vendedor.models import Vendedor
 
@@ -60,24 +61,94 @@ def vendedores(request):
         nombre = request.POST.get('nombre', '').strip()
         email = request.POST.get('email', '').strip()
         password = request.POST.get('password', '').strip()
+        telefono = request.POST.get('telefono', '').strip()
+        direccion = request.POST.get('direccion', '').strip()
 
-        if not nombre or not email or not password:
-            messages.error(request, 'Nombre, correo y contraseña son obligatorios.')
+        faltantes = campos_faltantes([
+            ('Nombre completo', nombre),
+            ('Correo electrónico', email),
+            ('Contraseña temporal', password),
+            ('Teléfono', telefono),
+            ('Dirección', direccion),
+        ])
+
+        if faltantes:
+            messages.error(request, mensaje_campos_faltantes(faltantes))
+        elif len(password) < 6:
+            messages.error(request, 'La contraseña debe tener mínimo 6 caracteres.')
         elif Usuario.objects.filter(email__iexact=email).exists():
-            messages.error(request, 'Ya existe una cuenta con ese correo.')
+            messages.error(request, f'Ya existe una cuenta registrada con el correo "{email}".')
         else:
-            usuario = Usuario.objects.create_user(
+            Vendedor.objects.create_user(
                 username=email,
                 email=email,
                 password=password,
                 first_name=nombre,
-                rol=Usuario.ROL_VENDEDOR,
+                telefono=telefono,
+                direccion=direccion,
             )
-            Vendedor.objects.create(usuario=usuario)
             messages.success(request, 'Vendedor registrado correctamente.')
         return redirect('app_administrador:vendedores')
 
-    lista = Vendedor.objects.select_related('usuario').all()
+    lista = Vendedor.objects.all()
     return render(request, TEMPLATE, {
         'vista': 'vendedores', 'vendedores': lista, 'seccion': 'vendedores',
+    })
+
+
+@rol_requerido('administrador')
+def venta_rapida(request):
+    from app_carrito.models import Carrito
+    from app_productos.views import con_promocion
+
+    carrito, _creado = Carrito.objects.get_or_create(usuario=request.user)
+
+    q = request.GET.get('q', '').strip()
+    resultados = []
+    if q:
+        resultados = list(
+            Producto.objects.filter(estado=True)
+            .filter(Q(codigo_qr__iexact=q) | Q(nombre__icontains=q))[:5]
+        )
+        if not resultados:
+            messages.error(request, f'No se encontró ningún producto activo para "{q}".')
+
+    contexto = {
+        'vista': 'venta_rapida',
+        'carrito': carrito,
+        'q': q,
+        'items': con_promocion(resultados),
+        'seccion': 'venta_rapida',
+    }
+    return render(request, TEMPLATE, contexto)
+
+
+@rol_requerido('administrador')
+def venta_rapida_cobrar(request):
+    from app_carrito.models import Carrito
+
+    carrito, _creado = Carrito.objects.get_or_create(usuario=request.user)
+
+    if request.method != 'POST':
+        return redirect('app_administrador:venta_rapida')
+
+    metodo_pago = request.POST.get('metodo_pago', 'efectivo')
+
+    try:
+        venta = carrito.registrar_venta(
+            cliente=None, vendedor=request.user, metodo_montos=[(metodo_pago, carrito.total)],
+        )
+    except ValueError as error:
+        messages.error(request, str(error))
+        return redirect('app_administrador:venta_rapida')
+
+    messages.success(request, 'Venta registrada exitosamente.')
+    return redirect('app_ventas:comprobante', pk=venta.pk)
+
+
+@rol_requerido('administrador')
+def ayuda(request):
+    credenciales = request.user.administrador.credenciales_biometricas.all()
+    return render(request, TEMPLATE, {
+        'vista': 'ayuda', 'seccion': 'ayuda', 'credenciales_biometricas': credenciales,
     })

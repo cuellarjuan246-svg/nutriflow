@@ -150,7 +150,7 @@
             <h3>Reseñas</h3>
             {% for resena in resenas %}
                 <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
-                    <strong>{{ resena.cliente.usuario.first_name }}</strong>
+                    <strong>{{ resena.cliente.first_name }}</strong>
                     <span class="estrellas">{{ resena.calificacion }} {% icon 'star' 13 %}</span>
                     <p>{{ resena.comentario }}</p>
                 </div>
@@ -247,20 +247,20 @@
                 <div class="grid grid-cols-2">
                     <div>
                         <label for="nombre">Nombre del Producto *</label>
-                        <input type="text" id="nombre" name="nombre" placeholder="Ej: Whey Protein" value="{{ producto.nombre }}" required>
+                        <input type="text" id="nombre" name="nombre" placeholder="Ej: Whey Protein" value="{{ producto.nombre }}">
                     </div>
                     <div>
                         <label for="precio">Precio *</label>
-                        <input type="number" id="precio" name="precio" step="0.01" placeholder="89900" value="{{ producto.precio|default_if_none:'' }}" required>
+                        <input type="number" id="precio" name="precio" step="0.01" placeholder="89900" value="{{ producto.precio|default_if_none:'' }}">
                     </div>
                     <div>
                         <label for="stock">Stock *</label>
-                        <input type="number" id="stock" name="stock" placeholder="50" value="{{ producto.stock|default_if_none:'0' }}" required>
+                        <input type="number" id="stock" name="stock" placeholder="50" value="{{ producto.stock|default_if_none:'0' }}">
                     </div>
                     <div>
                         <label for="categoria">Categoría *</label>
                         <select id="categoria" name="categoria">
-                            <option value="">Sin categoría</option>
+                            <option value="">— Selecciona una categoría —</option>
                             {% for categoria in categorias %}
                                 <option value="{{ categoria.id }}" {% if producto.categoria_id == categoria.id %}selected{% endif %}>
                                     {{ categoria.nombre }}
@@ -270,7 +270,7 @@
                     </div>
                 </div>
 
-                <label for="descripcion">Descripción</label>
+                <label for="descripcion">Descripción *</label>
                 <textarea id="descripcion" name="descripcion" placeholder="Descripción del producto">{{ producto.descripcion }}</textarea>
 
                 <div class="grid grid-cols-2">

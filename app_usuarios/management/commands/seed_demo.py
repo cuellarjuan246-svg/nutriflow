@@ -1,11 +1,14 @@
 import datetime
+import os
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from app_administrador.models import Administrador
 from app_categorias.models import Categoria
+from app_clientes.models import Cliente
 from app_productos.models import Producto
 from app_promociones.models import Promocion
 from app_vendedor.models import Vendedor
@@ -14,40 +17,55 @@ Usuario = get_user_model()
 
 
 class Command(BaseCommand):
-    help = 'Crea datos de ejemplo: admin, vendedor, categorías, productos y promociones.'
+    help = 'Crea datos de ejemplo: admin, vendedor, cliente, categorías, productos y promociones.'
 
     def handle(self, *args, **options):
         hoy = timezone.localdate()
 
-        admin_usuario, creado = Usuario.objects.get_or_create(
-            email='admin@supleshop.com',
-            defaults={
-                'username': 'admin@supleshop.com',
-                'first_name': 'Carlos Rodríguez',
-                'rol': Usuario.ROL_ADMINISTRADOR,
-                'is_staff': True,
-                'is_superuser': True,
-            }
-        )
-        if creado:
-            admin_usuario.set_password('Admin2024!')
-            admin_usuario.save()
-            Administrador.objects.create(usuario=admin_usuario)
-            self.stdout.write(self.style.SUCCESS('Administrador creado: admin@supleshop.com / Admin2024!'))
+        # En el host las contraseñas salen de variables de entorno (no del código público).
+        clave_admin = os.environ.get('ADMIN_PASSWORD', 'Admin2024!')
+        clave_vendedor = os.environ.get('VENDEDOR_PASSWORD', 'Vendedor123!')
+        if not settings.DEBUG and ('ADMIN_PASSWORD' not in os.environ or 'VENDEDOR_PASSWORD' not in os.environ):
+            self.stdout.write(self.style.WARNING(
+                'Define ADMIN_PASSWORD y VENDEDOR_PASSWORD en el host; no se crean usuarios con claves de ejemplo.'
+            ))
+            clave_admin = clave_vendedor = None
 
-        vendedor_usuario, creado = Usuario.objects.get_or_create(
-            email='maria.gonzalez@supleshop.com',
-            defaults={
-                'username': 'maria.gonzalez@supleshop.com',
-                'first_name': 'María González',
-                'rol': Usuario.ROL_VENDEDOR,
-            }
-        )
-        if creado:
-            vendedor_usuario.set_password('Vendedor123!')
-            vendedor_usuario.save()
-            Vendedor.objects.create(usuario=vendedor_usuario)
-            self.stdout.write(self.style.SUCCESS('Vendedor creado: maria.gonzalez@supleshop.com / Vendedor123!'))
+        if clave_admin and not Usuario.objects.filter(email='admin@supleshop.com').exists():
+            Administrador.objects.create_user(
+                username='admin@supleshop.com',
+                email='admin@supleshop.com',
+                password=clave_admin,
+                first_name='Carlos Rodríguez',
+                telefono='3000000001',
+                direccion='Oficina principal',
+                is_staff=True,
+                is_superuser=True,
+            )
+            self.stdout.write(self.style.SUCCESS('Administrador creado: admin@supleshop.com'))
+
+        if clave_vendedor and not Usuario.objects.filter(email='maria.gonzalez@supleshop.com').exists():
+            Vendedor.objects.create_user(
+                username='maria.gonzalez@supleshop.com',
+                email='maria.gonzalez@supleshop.com',
+                password=clave_vendedor,
+                first_name='María González',
+                telefono='3000000002',
+                direccion='Punto de venta principal',
+            )
+            self.stdout.write(self.style.SUCCESS('Vendedor creado: maria.gonzalez@supleshop.com'))
+
+        # El cliente de prueba (clave pública) solo existe en desarrollo.
+        if settings.DEBUG and not Usuario.objects.filter(email='juan@ejemplo.com').exists():
+            Cliente.objects.create_user(
+                username='juan@ejemplo.com',
+                email='juan@ejemplo.com',
+                password='cliente123',
+                first_name='Juan Pérez',
+                telefono='3000000003',
+                direccion='Calle 123 #45-67',
+            )
+            self.stdout.write(self.style.SUCCESS('Cliente de prueba creado: juan@ejemplo.com / cliente123'))
 
         categorias = {}
         for nombre, color in [

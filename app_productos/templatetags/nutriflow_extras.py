@@ -38,6 +38,9 @@ _ICONOS = {
     'phone': '<rect x="7" y="2" width="10" height="20" rx="2"/><line x1="11" y1="18" x2="13" y2="18"/>',
     'chevron-down': '<polyline points="6 9 12 15 18 9"/>',
     'package-x': '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/><line x1="9.5" y1="4" x2="14.5" y2="6.5"/>',
+    'help': '<circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.4.9c0 1.9-2.6 2-2.6 3.6"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
+    'bolt': '<polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>',
+    'fingerprint': '<path d="M12 3a8 8 0 0 0-8 8c0 3 1 5 2 7"/><path d="M12 3a8 8 0 0 1 8 8c0 2-0.3 3.6-0.8 5"/><path d="M8 11a4 4 0 0 1 8 0c0 3-1.5 5-1.5 8"/><path d="M12 11v2c0 3-1 5-2 7"/><path d="M15.5 11c0 4-1.5 6-2.3 9"/>',
 }
 
 

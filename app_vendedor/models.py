@@ -1,20 +1,24 @@
-from django.conf import settings
+from django.contrib.auth.models import UserManager
 from django.db import models
+from django.db.models import Q
+
+from app_usuarios.models import Usuario
 
 
-class Vendedor(models.Model):
-    usuario = models.OneToOneField(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='vendedor'
-    )
+class Vendedor(Usuario):
+    """Especialización de Usuario (herencia real de Django) para el rol vendedor."""
 
-    def __str__(self):
-        return self.usuario.get_full_name() or self.usuario.username
+    objects = UserManager()
+
+    class Meta:
+        verbose_name = 'vendedor'
+        verbose_name_plural = 'vendedores'
+
+    def save(self, *args, **kwargs):
+        self.rol = Usuario.ROL_VENDEDOR
+        super().save(*args, **kwargs)
 
     def buscar_cliente(self, texto):
-        from django.contrib.auth import get_user_model
-        from django.db.models import Q
-
-        Usuario = get_user_model()
-        return Usuario.objects.filter(rol='cliente').filter(
+        return Usuario.objects.filter(rol=Usuario.ROL_CLIENTE).filter(
             Q(first_name__icontains=texto) | Q(email__icontains=texto)
         )

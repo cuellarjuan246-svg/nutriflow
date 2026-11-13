@@ -28,22 +28,20 @@
                 {% csrf_token %}
                 <input type="hidden" name="rol" value="{{ rol }}">
 
-                <label for="email">Correo electrónico</label>
+                <label for="email">Correo electrónico *</label>
                 <input
                     type="email"
                     id="email"
                     name="email"
                     placeholder="{% if rol == 'administrador' %}admin{% else %}{{ rol }}{% endif %}@ejemplo.com"
-                    required
                 >
 
-                <label for="password">Contraseña</label>
+                <label for="password">Contraseña *</label>
                 <input
                     type="password"
                     id="password"
                     name="password"
                     placeholder="Ingrese su contraseña"
-                    required
                 >
 
                 <button type="submit" class="btn ancho" style="margin-top:18px">
@@ -52,6 +50,54 @@
                     {% else %}Ingresar{% endif %}
                 </button>
             </form>
+
+            {% if rol == 'administrador' %}
+                <button type="button" id="btn-acceso-huella" class="btn oscuro ancho" style="margin-top:10px">
+                    {% icon 'fingerprint' 16 %} Acceso con huella
+                </button>
+                <p id="huella-login-estado" style="margin-top:8px;font-size:13px;text-align:center"></p>
+                <script>
+                (function() {
+                    function getCookie(nombre) {
+                        const match = document.cookie.match('(^|;)\\s*' + nombre + '\\s*=\\s*([^;]+)');
+                        return match ? decodeURIComponent(match.pop()) : '';
+                    }
+
+                    const boton = document.getElementById('btn-acceso-huella');
+                    const estado = document.getElementById('huella-login-estado');
+
+                    boton.addEventListener('click', async function() {
+                        if (!window.PublicKeyCredential) {
+                            estado.textContent = 'Este navegador no soporta autenticación biométrica (WebAuthn).';
+                            return;
+                        }
+                        estado.textContent = 'Abriendo el diálogo del sistema (huella, rostro o PIN)...';
+                        try {
+                            const resOpciones = await fetch('{% url "app_administrador:biometria_login_opciones" %}');
+                            if (!resOpciones.ok) throw new Error('No se pudo iniciar el acceso con huella.');
+                            const opciones = await resOpciones.json();
+                            const credencial = await navigator.credentials.get({
+                                publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(opciones)
+                            });
+                            const resVerificar = await fetch('{% url "app_administrador:biometria_login_verificar" %}', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                                body: JSON.stringify(credencial.toJSON())
+                            });
+                            const verificacion = await resVerificar.json();
+                            if (verificacion.ok) {
+                                estado.textContent = '✅ Acceso correcto, ingresando...';
+                                window.location.href = verificacion.redirect;
+                            } else {
+                                estado.textContent = '❌ ' + (verificacion.error || 'No se pudo verificar.');
+                            }
+                        } catch (error) {
+                            estado.textContent = '❌ ' + error.message;
+                        }
+                    });
+                })();
+                </script>
+            {% endif %}
 
             {% if rol == 'cliente' %}
                 <p class="registro" style="text-align:center;margin-top:16px">

@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .models import Notificacion
+from .validaciones import campos_faltantes, mensaje_campos_faltantes
 
 Usuario = get_user_model()
 
@@ -28,7 +29,7 @@ def _base_de(usuario):
     return 'base_tienda.html'
 
 
-def login_view(request):
+def Registrar(request):
     rol = request.POST.get('rol') or request.GET.get('rol') or Usuario.ROL_CLIENTE
     if rol not in dict(Usuario.ROLES):
         rol = Usuario.ROL_CLIENTE
@@ -40,11 +41,24 @@ def login_view(request):
         email = request.POST.get('email', '').strip()
         password = request.POST.get('password', '')
 
-        if not email or not password:
-            messages.error(request, 'Por favor ingresa correo y contraseña')
+        faltantes = campos_faltantes([
+            ('Correo electrónico', email),
+            ('Contraseña', password),
+        ])
+        if faltantes:
+            messages.error(request, mensaje_campos_faltantes(faltantes))
         else:
             usuario_obj = Usuario.objects.filter(email__iexact=email).first()
             usuario = None
+
+            if usuario_obj and not usuario_obj.is_active and usuario_obj.check_password(password):
+                request.session['verificar_email'] = usuario_obj.email
+                messages.error(
+                    request,
+                    'Tu cuenta todavía no está verificada. Escribe los códigos que te enviamos.'
+                )
+                return redirect('app_clientes:verificar')
+
             if usuario_obj:
                 usuario = authenticate(
                     request,

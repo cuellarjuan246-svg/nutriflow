@@ -5,7 +5,8 @@ from .models import Cliente, Resena
 
 @admin.register(Cliente)
 class ClienteAdmin(admin.ModelAdmin):
-    list_display = ('usuario', 'puntos_acumulados')
+    list_display = ('username', 'email', 'get_full_name', 'puntos_acumulados')
+    search_fields = ('username', 'email', 'first_name')
 
 
 @admin.register(Resena)

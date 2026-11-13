@@ -9,16 +9,31 @@
         <h1>Reportes de Ventas</h1>
         <p>Análisis detallado de tus ventas</p>
     </div>
-    <div style="display:flex;gap:10px;align-items:center">
-        <form method="get">
-            <select name="rango" onchange="this.form.submit()">
+    <form method="get" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div>
+            <label for="rango" style="margin:0 0 4px">Rango</label>
+            <select id="rango" name="rango" onchange="this.form.submit()">
                 {% for valor, etiqueta in rangos.items %}
                     <option value="{{ valor }}" {% if valor == rango %}selected{% endif %}>{{ etiqueta }}</option>
                 {% endfor %}
             </select>
-        </form>
-        <a class="btn exito" href="{% url 'app_reportes:exportar' %}?rango={{ rango }}">⬇ Descargar Excel</a>
-    </div>
+        </div>
+        {% if rango == 'personalizado' %}
+            <div>
+                <label for="desde" style="margin:0 0 4px">Desde</label>
+                <input type="date" id="desde" name="desde" value="{{ desde }}">
+            </div>
+            <div>
+                <label for="hasta" style="margin:0 0 4px">Hasta (opcional, igual a "Desde" = un solo día)</label>
+                <input type="date" id="hasta" name="hasta" value="{{ hasta }}">
+            </div>
+            <button type="submit" class="btn secundario">Consultar</button>
+        {% endif %}
+        <a class="btn exito"
+           href="{% url 'app_reportes:exportar' %}?rango={{ rango }}&desde={{ desde }}&hasta={{ hasta }}">
+            ⬇ Descargar Excel
+        </a>
+    </form>
 </div>
 
 <div class="metricas">

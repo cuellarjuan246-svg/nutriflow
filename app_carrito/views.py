@@ -5,8 +5,18 @@ from app_productos.models import Producto
 from app_productos.templatetags.nutriflow_extras import peso
 from app_usuarios.decorators import rol_requerido
 from app_usuarios.models import Notificacion
+from app_usuarios.validaciones import campos_faltantes, mensaje_campos_faltantes
 
 from .models import Carrito, DetalleCarrito
+
+
+def _mensaje_sin_stock(producto):
+    if producto.stock == 1:
+        return f'No hay suficiente stock de "{producto.nombre}": solo queda 1 unidad disponible.'
+    return (
+        f'No hay suficiente stock de "{producto.nombre}": '
+        f'solo quedan {producto.stock} unidades disponibles.'
+    )
 
 
 def _carrito_de(request):
@@ -14,22 +24,30 @@ def _carrito_de(request):
     return carrito
 
 
-@rol_requerido('cliente', 'vendedor')
+@rol_requerido('cliente', 'vendedor', 'administrador')
 def agregar(request, producto_id):
     from app_promociones.models import precio_con_descuento
 
     producto = get_object_or_404(Producto, pk=producto_id, estado=True)
     if request.method == 'POST':
         carrito = _carrito_de(request)
-        detalle, creado = DetalleCarrito.objects.get_or_create(
-            carrito=carrito,
-            producto=producto,
-            defaults={'cantidad': 1, 'precio_unitario': precio_con_descuento(producto)}
-        )
-        if not creado:
+        detalle = carrito.detalles.filter(producto=producto).first()
+        cantidad_actual = detalle.cantidad if detalle else 0
+
+        if cantidad_actual + 1 > producto.stock:
+            messages.error(request, _mensaje_sin_stock(producto))
+        elif detalle:
             detalle.cantidad += 1
             detalle.save(update_fields=['cantidad'])
-        messages.success(request, f'{producto.nombre} agregado al carrito.')
+            messages.success(request, f'{producto.nombre} agregado al carrito.')
+        else:
+            DetalleCarrito.objects.create(
+                carrito=carrito,
+                producto=producto,
+                cantidad=1,
+                precio_unitario=precio_con_descuento(producto),
+            )
+            messages.success(request, f'{producto.nombre} agregado al carrito.')
     return redirect(request.META.get('HTTP_REFERER') or 'app_productos:catalogo')
 
 
@@ -39,14 +57,17 @@ def ver(request):
     return render(request, 'app_carrito/carrito.html', {'carrito': carrito, 'seccion': 'carrito'})
 
 
-@rol_requerido('cliente', 'vendedor')
+@rol_requerido('cliente', 'vendedor', 'administrador')
 def modificar_cantidad(request, detalle_id):
     detalle = get_object_or_404(DetalleCarrito, pk=detalle_id, carrito__usuario=request.user)
     if request.method == 'POST':
         accion = request.POST.get('accion')
         if accion == 'incrementar':
-            detalle.cantidad += 1
-            detalle.save(update_fields=['cantidad'])
+            if detalle.cantidad + 1 > detalle.producto.stock:
+                messages.error(request, _mensaje_sin_stock(detalle.producto))
+            else:
+                detalle.cantidad += 1
+                detalle.save(update_fields=['cantidad'])
         elif accion == 'decrementar':
             if detalle.cantidad <= 1:
                 detalle.delete()
@@ -57,7 +78,7 @@ def modificar_cantidad(request, detalle_id):
     return redirect(destino) if destino else redirect('app_carrito:ver')
 
 
-@rol_requerido('cliente', 'vendedor')
+@rol_requerido('cliente', 'vendedor', 'administrador')
 def eliminar(request, detalle_id):
     detalle = get_object_or_404(DetalleCarrito, pk=detalle_id, carrito__usuario=request.user)
     if request.method == 'POST':
@@ -73,12 +94,15 @@ def aplicar_cupon(request):
     carrito = _carrito_de(request)
     if request.method == 'POST':
         codigo = request.POST.get('codigo', '').strip()
-        if Promocion.vigente_por_codigo(codigo):
+        faltantes = campos_faltantes([('Código de descuento', codigo)])
+        if faltantes:
+            messages.error(request, mensaje_campos_faltantes(faltantes))
+        elif Promocion.vigente_por_codigo(codigo):
             carrito.cupon_codigo = codigo
             carrito.save(update_fields=['cupon_codigo'])
             messages.success(request, 'Cupón aplicado correctamente.')
         else:
-            messages.error(request, 'El código ingresado no es válido o ya expiró.')
+            messages.error(request, f'El código "{codigo}" no es válido o ya expiró.')
     destino = request.META.get('HTTP_REFERER')
     return redirect(destino) if destino else redirect('app_carrito:ver')
 

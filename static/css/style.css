@@ -21,6 +21,8 @@
     --rojo: #dc2626;
     --morado: #7c3aed;
     --rosa: #db2777;
+    --amarillo: #eab308;
+    --azul-oscuro2: #1e40af;
 
     --tienda-grad: linear-gradient(90deg, #7c3aed, #db2777);
     --pos-grad: linear-gradient(90deg, #16a34a, #15803d);
@@ -97,6 +99,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--azul); outl
 .btn.fantasma { background: transparent; color: var(--azul); border: 1px solid var(--border); }
 .btn.peligro { background: var(--rojo); color: #fff; }
 .btn.exito { background: var(--verde); color: #fff; }
+.btn.amarillo { background: var(--amarillo); color: #1f2937; }
+.btn.oscuro { background: var(--azul-oscuro2); color: #fff; }
 .btn.chico { padding: 7px 14px; font-size: 13px; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.gradiente { background: var(--tienda-grad); color: #fff; }

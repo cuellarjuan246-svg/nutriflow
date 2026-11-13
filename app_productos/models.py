@@ -9,12 +9,10 @@ class Producto(models.Model):
     nombre = models.CharField(max_length=120)
     categoria = models.ForeignKey(
         Categoria,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
+        on_delete=models.PROTECT,
         related_name='productos'
     )
-    descripcion = models.TextField(blank=True)
+    descripcion = models.TextField(blank=False)
     objetivo = models.CharField(
         max_length=80,
         blank=True,
@@ -22,7 +20,7 @@ class Producto(models.Model):
     )
     modo_uso = models.CharField(max_length=160, blank=True)
     ingredientes = models.TextField(blank=True)
-    precio = models.DecimalField(max_digits=10, decimal_places=2)
+    precio = models.DecimalField(max_digits=10, decimal_places=0)
     stock = models.PositiveIntegerField(default=0)
     imagen = models.URLField(blank=True)
     codigo_qr = models.CharField(max_length=60, blank=True)

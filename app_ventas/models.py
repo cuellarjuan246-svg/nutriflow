@@ -35,7 +35,7 @@ class Venta(models.Model):
     subtotal = models.DecimalField(max_digits=10, decimal_places=2)
     descuento = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=10, decimal_places=2)
-    metodo_pago = models.CharField(max_length=30, blank=True)
+    metodo_pago = models.CharField(max_length=30)
     estado = models.CharField(max_length=20, choices=ESTADOS, default=ESTADO_COMPLETADA)
 
     class Meta:

@@ -8,6 +8,9 @@ venv/
 env/
 .venv/
 
+# Credenciales (nunca subir al repositorio)
+.env
+
 # Base de datos local
 db.sqlite3
 db.sqlite3-journal

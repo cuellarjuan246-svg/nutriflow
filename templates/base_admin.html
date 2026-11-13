@@ -34,6 +34,9 @@
             <a href="{% url 'app_administrador:vendedores' %}" class="{% if seccion == 'vendedores' %}activo{% endif %}">
                 {% icon 'user' 18 %} Vendedores
             </a>
+            <a href="{% url 'app_administrador:venta_rapida' %}" class="{% if seccion == 'venta_rapida' %}activo{% endif %}" style="color:#fde047">
+                {% icon 'bolt' 18 %} Venta Rápida
+            </a>
         </nav>
 
         <form method="post" action="{% url 'app_usuarios:logout' %}">
@@ -44,6 +47,9 @@
 
     <div class="admin-main">
         <div class="admin-topbar">
+            <a href="{% url 'app_administrador:ayuda' %}" class="btn-icono" style="color:var(--azul);border-color:var(--azul)" title="Ver manual de usuario">
+                {% icon 'help' 18 %}
+            </a>
             <a href="{% url 'app_usuarios:notificaciones' %}" class="btn-icono">
                 {% icon 'alert' 18 %}
                 {% if user.notificaciones_no_leidas %}<span style="color:var(--rojo);font-weight:700;margin-left:2px">{{ user.notificaciones_no_leidas }}</span>{% endif %}
