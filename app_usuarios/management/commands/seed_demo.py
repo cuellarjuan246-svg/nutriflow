@@ -169,10 +169,18 @@ class Command(BaseCommand):
             ))
             clave_admin = clave_vendedor = None
 
-        if clave_admin and not Usuario.objects.filter(email='admin@supleshop.com').exists():
+        # Correo del administrador; si existe la cuenta con el correo anterior, se le cambia.
+        correo_admin = os.environ.get('ADMIN_EMAIL', 'admin@nutriflow.com')
+        anterior = Usuario.objects.filter(email='admin@supleshop.com', rol='administrador').first()
+        if anterior and not Usuario.objects.filter(email=correo_admin).exists():
+            anterior.email = anterior.username = correo_admin
+            anterior.save(update_fields=['email', 'username'])
+            self.stdout.write(self.style.SUCCESS(f'Correo del administrador cambiado a {correo_admin}'))
+
+        if clave_admin and not Usuario.objects.filter(email=correo_admin).exists():
             Administrador.objects.create_user(
-                username='admin@supleshop.com',
-                email='admin@supleshop.com',
+                username=correo_admin,
+                email=correo_admin,
                 password=clave_admin,
                 first_name='Carlos Rodríguez',
                 telefono='3000000001',
@@ -180,7 +188,7 @@ class Command(BaseCommand):
                 is_staff=True,
                 is_superuser=True,
             )
-            self.stdout.write(self.style.SUCCESS('Administrador creado: admin@supleshop.com'))
+            self.stdout.write(self.style.SUCCESS(f'Administrador creado: {correo_admin}'))
 
         if clave_vendedor and not Usuario.objects.filter(email='maria.gonzalez@supleshop.com').exists():
             Vendedor.objects.create_user(
