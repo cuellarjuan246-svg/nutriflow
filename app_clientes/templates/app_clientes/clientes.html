@@ -56,10 +56,13 @@
             {% include '_mensajes.html' %}
             <div class="login-logo">✉</div>
             <h1>Verifica tu cuenta</h1>
-            <p class="subtitulo">Escribe los dos códigos de 6 dígitos que te enviamos.</p>
+            <p class="subtitulo">
+                {% if sms_requerido %}Escribe los dos códigos de 6 dígitos que te enviamos.
+                {% else %}Escribe el código de 6 dígitos que enviamos a tu correo.{% endif %}
+            </p>
 
             <div class="card" style="margin-top:14px">
-                <p style="margin:0 0 6px"><strong>1. Correo electrónico</strong> · {{ email }}</p>
+                <p style="margin:0 0 6px"><strong>{% if sms_requerido %}1. {% endif %}Correo electrónico</strong> · {{ email }}</p>
                 {% if correo_ok %}
                     <p style="color:#16a34a;margin:0">✔ Verificado</p>
                 {% else %}
@@ -81,6 +84,7 @@
                 {% endif %}
             </div>
 
+            {% if sms_requerido %}
             <div class="card" style="margin-top:14px">
                 <p style="margin:0 0 6px"><strong>2. Teléfono (SMS)</strong> · {{ telefono }}</p>
                 {% if sms_ok %}
@@ -103,6 +107,7 @@
                     </form>
                 {% endif %}
             </div>
+            {% endif %}
 
             <p style="text-align:center;margin-top:16px;font-size:13px">
                 Revisa también la carpeta de spam. Los códigos vencen en 15 minutos.

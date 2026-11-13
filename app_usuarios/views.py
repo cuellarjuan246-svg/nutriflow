@@ -55,7 +55,7 @@ def Registrar(request):
                 request.session['verificar_email'] = usuario_obj.email
                 messages.error(
                     request,
-                    'Tu cuenta todavía no está verificada. Escribe los códigos que te enviamos.'
+                    'Tu cuenta todavía no está verificada. Escribe el código que te enviamos.'
                 )
                 return redirect('app_clientes:verificar')
 

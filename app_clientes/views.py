@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -96,7 +97,8 @@ def registro(request):
 
             try:
                 enviar_codigo(cliente)
-                enviar_codigo_sms(cliente)
+                if settings.SMS_OBLIGATORIO:
+                    enviar_codigo_sms(cliente)
             except ErrorEnvioCorreo:
                 cliente.delete()
                 messages.error(
@@ -113,10 +115,11 @@ def registro(request):
                 )
             else:
                 request.session['verificar_email'] = cliente.email
-                messages.success(
-                    request,
-                    f'Te enviamos un código a {cliente.email} y otro por SMS a {cliente.telefono}.'
-                )
+                if settings.SMS_OBLIGATORIO:
+                    aviso = f'Te enviamos un código a {cliente.email} y otro por SMS a {cliente.telefono}.'
+                else:
+                    aviso = f'Te enviamos un código de 6 dígitos a {cliente.email}.'
+                messages.success(request, aviso)
                 return redirect('app_clientes:verificar')
 
     return render(request, TEMPLATE, {
@@ -133,7 +136,7 @@ def verificar(request):
 
     if request.method == 'POST':
         canal = request.POST.get('canal')
-        if canal not in (CORREO, SMS):
+        if canal not in (CORREO, SMS) or (canal == SMS and not settings.SMS_OBLIGATORIO):
             canal = CORREO
         destino = usuario.email if canal == CORREO else usuario.telefono
         nombre_codigo = 'Código del correo' if canal == CORREO else 'Código del SMS'
@@ -169,7 +172,9 @@ def verificar(request):
                 if usuario.is_active:
                     request.session.pop('verificar_email', None)
                     messages.success(
-                        request, '¡Correo y teléfono verificados! Ya puedes iniciar sesión.'
+                        request,
+                        '¡Correo y teléfono verificados! Ya puedes iniciar sesión.' if settings.SMS_OBLIGATORIO
+                        else '¡Correo verificado! Ya puedes iniciar sesión.'
                     )
                     return redirect(f"{reverse('app_usuarios:login')}?rol=cliente")
                 falta = 'el código del SMS' if canal == CORREO else 'el código del correo'
@@ -181,6 +186,7 @@ def verificar(request):
         'vista': 'verificar', 'base_template': 'base.html',
         'email': usuario.email, 'telefono': usuario.telefono,
         'correo_ok': CORREO in verificados, 'sms_ok': SMS in verificados,
+        'sms_requerido': settings.SMS_OBLIGATORIO,
     })
 
 

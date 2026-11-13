@@ -250,3 +250,6 @@ CODIGO_VERIFICACION_MINUTOS = 15
 TWILIO_ACCOUNT_SID = os.environ.get('TWILIO_ACCOUNT_SID', '')
 TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN', '')
 TWILIO_NUMERO = os.environ.get('TWILIO_NUMERO', '')
+
+# El código por SMS solo se exige cuando Twilio está configurado; si no, basta el código del correo.
+SMS_OBLIGATORIO = bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN and TWILIO_NUMERO)

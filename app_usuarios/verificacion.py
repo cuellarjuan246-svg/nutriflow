@@ -142,7 +142,7 @@ def enviar_codigo_sms(usuario):
 def verificar_codigo(usuario, codigo, canal=CORREO):
     """Revisa el código de un canal. Devuelve (True, '') si es correcto; (False, motivo) si no.
 
-    La cuenta se activa solo cuando el correo y el teléfono quedaron verificados.
+    La cuenta se activa cuando todos los canales requeridos quedaron verificados.
     """
     registro = CodigoVerificacion.objects.filter(usuario=usuario, canal=canal).first()
     if not registro:
@@ -176,9 +176,14 @@ def canales_verificados(usuario):
     )
 
 
+def canales_requeridos():
+    """Correo siempre; SMS solo si Twilio está configurado (settings.SMS_OBLIGATORIO)."""
+    return {CORREO, SMS} if settings.SMS_OBLIGATORIO else {CORREO}
+
+
 def activar_si_completo(usuario):
-    """Activa la cuenta cuando correo y SMS están verificados. Devuelve True si quedó activa."""
-    if {CORREO, SMS} <= canales_verificados(usuario):
+    """Activa la cuenta cuando todos los canales requeridos están verificados. Devuelve True si quedó activa."""
+    if canales_requeridos() <= canales_verificados(usuario):
         CodigoVerificacion.objects.filter(usuario=usuario).delete()
         usuario.is_active = True
         usuario.save(update_fields=['is_active'])
