@@ -14,6 +14,23 @@ def peso(valor):
     return f'{entero:,}'.replace(',', '.')
 
 
+def _es_beneficio(linea):
+    return linea.strip().startswith(('•', '- '))
+
+
+@register.filter
+def intro(descripcion):
+    """Parte inicial de la descripción, sin la lista de beneficios (líneas que empiezan con • o -)."""
+    lineas = [l for l in (descripcion or '').splitlines() if l.strip()]
+    return ' '.join(l.strip() for l in lineas if not _es_beneficio(l))
+
+
+@register.filter
+def beneficios(descripcion):
+    """Lista de beneficios escritos en la descripción como líneas que empiezan con • o -."""
+    return [l.strip().lstrip('•-').strip() for l in (descripcion or '').splitlines() if _es_beneficio(l)]
+
+
 _ICONOS = {
     'dashboard': '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
     'box': '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
@@ -40,6 +57,11 @@ _ICONOS = {
     'package-x': '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/><line x1="9.5" y1="4" x2="14.5" y2="6.5"/>',
     'help': '<circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.8 0 0 1 5.4.9c0 1.9-2.6 2-2.6 3.6"/><circle cx="12" cy="17" r="0.8" fill="currentColor" stroke="none"/>',
     'bolt': '<polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2"/>',
+    'check': '<polyline points="4 12.5 9.5 18 20 6"/>',
+    'shield': '<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6l8-3z"/><polyline points="8.5 12 11 14.5 15.5 10"/>',
+    'truck': '<rect x="2" y="6" width="12" height="10" rx="1"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/>',
+    'clock': '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+    'leaf': '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-6.5 10-8.5"/>',
     'fingerprint': '<path d="M12 3a8 8 0 0 0-8 8c0 3 1 5 2 7"/><path d="M12 3a8 8 0 0 1 8 8c0 2-0.3 3.6-0.8 5"/><path d="M8 11a4 4 0 0 1 8 0c0 3-1.5 5-1.5 8"/><path d="M12 11v2c0 3-1 5-2 7"/><path d="M15.5 11c0 4-1.5 6-2.3 9"/>',
 }
 

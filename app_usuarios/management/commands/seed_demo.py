@@ -16,6 +16,144 @@ from app_vendedor.models import Vendedor
 Usuario = get_user_model()
 
 
+def _foto(id_unsplash):
+    return f'https://images.unsplash.com/photo-{id_unsplash}?w=600&q=80&auto=format&fit=crop'
+
+
+# Ficha de cada producto de ejemplo, como en las tiendas de nutrición deportiva:
+# descripción corta, beneficios (líneas con •), modo de uso e información nutricional.
+FICHAS = {
+    'Whey Protein Gold Standard': dict(
+        imagen=_foto('1693996045300-521e9d08cabc'),
+        descripcion=(
+            'Proteína de suero de leche (whey) de alta calidad con 24 g de proteína por servicio. '
+            'Ideal después de entrenar o para completar tu proteína del día.\n'
+            '• Ayuda a ganar y mantener masa muscular\n'
+            '• Favorece la recuperación después del entrenamiento\n'
+            '• Aporta aminoácidos esenciales y 5,5 g de BCAA por servicio\n'
+            '• Fácil de mezclar, baja en grasa y en azúcar'
+        ),
+        modo_uso='Mezcla 1 scoop (30 g) con 200 a 250 ml de agua o leche. Tómalo después de entrenar o entre comidas.',
+        ingredientes=(
+            'Por servicio (30 g): 120 kcal · 24 g de proteína · 3 g de carbohidratos · 1,5 g de grasa. '
+            'Ingredientes: aislado y concentrado de proteína de suero de leche, cacao, saborizantes, '
+            'lecitina de soya y sucralosa. Contiene leche y soya.'
+        ),
+    ),
+    'Creatina Monohidrato': dict(
+        imagen=_foto('1693996045435-af7c48b9cafb'),
+        descripcion=(
+            'Creatina monohidratada micronizada, 100 % pura y sin sabor. Uno de los suplementos más '
+            'estudiados para mejorar la fuerza y el rendimiento en ejercicios de alta intensidad.\n'
+            '• Aumenta la fuerza y la potencia en series cortas e intensas\n'
+            '• Ayuda a ganar masa muscular junto con el entrenamiento\n'
+            '• Mejora el rendimiento en esfuerzos repetidos\n'
+            '• Se disuelve fácilmente y no tiene sabor'
+        ),
+        modo_uso='Mezcla 1 cucharadita (5 g) con agua o jugo una vez al día, todos los días, incluso sin entrenar.',
+        ingredientes='Por servicio (5 g): 0 kcal · 5 g de creatina monohidratada. Ingredientes: creatina monohidratada micronizada (100 %).',
+    ),
+    'Pre-Workout Extreme': dict(
+        imagen=_foto('1763747958224-7726941b0b15'),
+        descripcion=(
+            'Fórmula pre-entreno con cafeína, beta-alanina y citrulina para entrenar con más energía, '
+            'enfoque y resistencia.\n'
+            '• Más energía y concentración durante el entrenamiento\n'
+            '• Ayuda a retrasar la fatiga muscular\n'
+            '• Favorece la congestión muscular (pump)\n'
+            '• Sabor frutal, sin azúcar'
+        ),
+        modo_uso='Mezcla 1 scoop (10 g) en 250 ml de agua 20 a 30 minutos antes de entrenar. Máximo 1 servicio al día; no lo tomes de noche.',
+        ingredientes=(
+            'Por servicio (10 g): 15 kcal · 200 mg de cafeína · 3,2 g de beta-alanina · 3 g de L-citrulina · '
+            '1,5 g de taurina. Ingredientes: L-citrulina, beta-alanina, taurina, cafeína anhidra, ácido cítrico, '
+            'saborizantes y sucralosa. Contiene cafeína: no recomendado para menores de edad, embarazadas ni '
+            'personas sensibles a la cafeína.'
+        ),
+    ),
+    'Multivitamínico Premium': dict(
+        imagen=_foto('1707129785947-ddc627a8bab9'),
+        descripcion=(
+            'Complejo de vitaminas y minerales para el día a día, pensado para personas activas que necesitan '
+            'cubrir sus requerimientos de micronutrientes.\n'
+            '• Apoya el sistema inmune con vitaminas C, D y zinc\n'
+            '• Contribuye a la producción de energía con vitaminas del complejo B\n'
+            '• Ayuda a la salud de huesos y músculos con calcio, magnesio y vitamina D\n'
+            '• Una sola cápsula al día'
+        ),
+        modo_uso='Toma 1 cápsula al día con el desayuno o con una comida principal.',
+        ingredientes=(
+            'Por cápsula: vitamina C 90 mg · vitamina D3 1.000 UI · vitamina E 15 mg · complejo B · zinc 11 mg · '
+            'magnesio 100 mg · calcio 200 mg · selenio 55 µg. Ingredientes: vitaminas y minerales, gelatina '
+            '(cápsula) y celulosa microcristalina.'
+        ),
+    ),
+    'BCAA 2:1:1': dict(
+        imagen=_foto('1693996046865-19217d179161'),
+        descripcion=(
+            'Aminoácidos de cadena ramificada (leucina, isoleucina y valina) en proporción 2:1:1 para apoyar '
+            'la recuperación y proteger la masa muscular.\n'
+            '• Favorece la recuperación muscular después de entrenar\n'
+            '• Ayuda a reducir el dolor muscular\n'
+            '• Ayuda a conservar la masa muscular en etapas de definición\n'
+            '• Ideal para tomar durante el entrenamiento'
+        ),
+        modo_uso='Mezcla 1 scoop (7 g) en 300 ml de agua y tómalo antes, durante o después del entrenamiento.',
+        ingredientes=(
+            'Por servicio (7 g): 20 kcal · 2,5 g de L-leucina · 1,25 g de L-isoleucina · 1,25 g de L-valina. '
+            'Ingredientes: L-leucina, L-isoleucina, L-valina, ácido cítrico, saborizantes y sucralosa.'
+        ),
+    ),
+    'Proteína Vegana': dict(
+        imagen=_foto('1610970881699-44a5587cabec'),
+        descripcion=(
+            'Proteína 100 % vegetal a base de arveja y arroz, con 22 g de proteína por servicio. Sin lactosa, '
+            'apta para veganos y personas con intolerancia a la lactosa.\n'
+            '• Ayuda a ganar y mantener masa muscular\n'
+            '• Perfil completo de aminoácidos al combinar arveja y arroz\n'
+            '• Sin lactosa, sin gluten y sin soya\n'
+            '• De fácil digestión'
+        ),
+        modo_uso='Mezcla 1 scoop (32 g) con 250 ml de agua, bebida vegetal o en un batido con fruta, después de entrenar o como merienda.',
+        ingredientes=(
+            'Por servicio (32 g): 125 kcal · 22 g de proteína · 4 g de carbohidratos · 2 g de grasa. '
+            'Ingredientes: proteína aislada de arveja, proteína de arroz integral, cacao, goma xantana, '
+            'saborizantes naturales y stevia.'
+        ),
+    ),
+    'L-Glutamina': dict(
+        imagen=_foto('1704650311140-aba27da8623d'),
+        descripcion=(
+            'L-glutamina pura en polvo, el aminoácido más abundante en el músculo. Apoya la recuperación '
+            'después de entrenamientos exigentes.\n'
+            '• Favorece la recuperación muscular\n'
+            '• Apoya el sistema inmune en periodos de entrenamiento intenso\n'
+            '• Contribuye a la salud intestinal\n'
+            '• Sin sabor, se mezcla con cualquier bebida'
+        ),
+        modo_uso='Mezcla 1 cucharadita (5 g) con agua o con tu batido de proteína, después de entrenar o antes de dormir.',
+        ingredientes='Por servicio (5 g): 20 kcal · 5 g de L-glutamina. Ingredientes: L-glutamina (100 %).',
+    ),
+    'Quemador de Grasa': dict(
+        imagen=_foto('1664956618021-73c47736845e'),
+        descripcion=(
+            'Termogénico en cápsulas con cafeína, té verde y L-carnitina, para complementar una alimentación '
+            'balanceada y el ejercicio en etapas de definición.\n'
+            '• Apoya el metabolismo de las grasas\n'
+            '• Aporta energía para entrenar\n'
+            '• Ayuda a controlar el apetito\n'
+            '• Complemento para planes de definición'
+        ),
+        modo_uso='Toma 1 cápsula en la mañana y 1 antes de entrenar. Máximo 2 cápsulas al día; no las tomes después de las 4 p. m.',
+        ingredientes=(
+            'Por 2 cápsulas: cafeína anhidra 200 mg · extracto de té verde 500 mg · L-carnitina 1.000 mg · '
+            'pimienta negra 5 mg. Contiene cafeína: no recomendado para menores de edad, embarazadas ni '
+            'personas con hipertensión.'
+        ),
+    ),
+}
+
+
 class Command(BaseCommand):
     help = 'Crea datos de ejemplo: admin, vendedor, cliente, categorías, productos y promociones.'
 
@@ -105,15 +243,37 @@ class Command(BaseCommand):
         ]
 
         productos = {}
+        actualizados = 0
         for datos in productos_demo:
             categoria = categorias[datos.pop('categoria')]
-            producto, _ = Producto.objects.get_or_create(
+            descripcion_corta = datos['descripcion']
+            ficha = FICHAS.get(datos['nombre'], {})
+            producto, creado = Producto.objects.get_or_create(
                 nombre=datos['nombre'],
-                defaults={**datos, 'categoria': categoria}
+                defaults={**datos, **ficha, 'categoria': categoria}
             )
+            # Completa la ficha de los productos de ejemplo que ya existían,
+            # sin pisar lo que el administrador haya editado.
+            if not creado and ficha:
+                cambios = []
+                if not producto.imagen:
+                    producto.imagen = ficha['imagen']
+                    cambios.append('imagen')
+                if producto.descripcion == descripcion_corta:
+                    producto.descripcion = ficha['descripcion']
+                    cambios.append('descripcion')
+                for campo in ('modo_uso', 'ingredientes'):
+                    if not getattr(producto, campo):
+                        setattr(producto, campo, ficha[campo])
+                        cambios.append(campo)
+                if cambios:
+                    producto.save(update_fields=cambios)
+                    actualizados += 1
             productos[producto.nombre] = producto
 
-        self.stdout.write(self.style.SUCCESS(f'{len(productos)} productos listos.'))
+        self.stdout.write(self.style.SUCCESS(
+            f'{len(productos)} productos listos ({actualizados} con ficha completada).'
+        ))
 
         Promocion.objects.get_or_create(
             producto=productos['Whey Protein Gold Standard'],

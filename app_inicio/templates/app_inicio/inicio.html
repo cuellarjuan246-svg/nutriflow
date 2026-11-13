@@ -33,16 +33,16 @@
 <div class="grid grid-cols-4">
     {% for item in items %}
         <div class="card producto-card">
-            <div class="producto-imagen">
+            <a class="producto-imagen" href="{% url 'app_productos:detalle' item.producto.pk %}">
                 {% if item.promocion %}
                     <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
                 {% endif %}
                 {% if item.producto.imagen %}
-                    <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+                    <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}" loading="lazy">
                 {% else %}
                     💊
                 {% endif %}
-            </div>
+            </a>
 
             {% if item.producto.categoria %}
                 <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">
@@ -53,7 +53,7 @@
             <h3 style="margin-top:10px;font-size:16px">
                 <a href="{% url 'app_productos:detalle' item.producto.pk %}" style="text-decoration:none;color:var(--text)">{{ item.producto.nombre }}</a>
             </h3>
-            <p style="font-size:13px">{{ item.producto.descripcion|truncatewords:12 }}</p>
+            <p class="producto-desc">{{ item.producto.descripcion|intro|truncatewords:14 }}</p>
 
             {% if item.producto.rating %}
                 <span class="estrellas">{% icon 'star' 14 %} {{ item.producto.rating|floatformat:1 }}<span class="num">({{ item.producto.rating|floatformat:1 }})</span></span>

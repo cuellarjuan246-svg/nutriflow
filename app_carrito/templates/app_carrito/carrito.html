@@ -19,7 +19,7 @@
                 </div>
                 <div style="flex:1">
                     <strong>{{ detalle.producto.nombre }}</strong>
-                    <p>{{ detalle.producto.descripcion|truncatewords:10 }}</p>
+                    <p>{{ detalle.producto.descripcion|intro|truncatewords:10 }}</p>
                     <span class="precio-tienda" style="font-size:16px">${{ detalle.precio_unitario|peso }}</span>
                 </div>
                 <form method="post" action="{% url 'app_carrito:modificar_cantidad' detalle.pk %}" class="stepper">

@@ -45,16 +45,16 @@
     <div class="grid grid-cols-4">
         {% for item in items %}
             <div class="card producto-card">
-                <div class="producto-imagen">
+                <a class="producto-imagen" href="{% url 'app_productos:detalle' item.producto.pk %}">
                     {% if item.promocion %}
                         <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
                     {% endif %}
                     {% if item.producto.imagen %}
-                        <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+                        <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}" loading="lazy">
                     {% else %}
                         💊
                     {% endif %}
-                </div>
+                </a>
 
                 {% if item.producto.categoria %}
                     <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">
@@ -65,7 +65,7 @@
                 <h3 style="margin-top:10px;font-size:16px">
                     <a href="{% url 'app_productos:detalle' item.producto.pk %}" style="text-decoration:none;color:var(--text)">{{ item.producto.nombre }}</a>
                 </h3>
-                <p style="font-size:13px">{{ item.producto.descripcion|truncatewords:12 }}</p>
+                <p class="producto-desc">{{ item.producto.descripcion|intro|truncatewords:14 }}</p>
 
                 {% if item.producto.objetivo %}
                     <span class="badge-objetivo">{% icon 'target' 14 %} {{ item.producto.objetivo }}</span>
@@ -104,49 +104,90 @@
 {% elif vista == 'detalle' %}
     <a href="{% url 'app_productos:catalogo' %}" style="font-size:14px;font-weight:600">← Volver al catálogo</a>
 
-    <div class="layout-dos-columnas" style="margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:20px">
-        <div class="card">
-            <div class="producto-imagen" style="height:280px;font-size:70px">
-                {% if item.promocion %}
-                    <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
+    <div class="detalle-producto">
+        <div class="detalle-foto">
+            {% if item.promocion %}
+                <span class="badge-descuento-flot">{% icon 'tag' 13 %} {{ item.promocion.porcentaje_descuento }}% OFF</span>
+            {% endif %}
+            {% if item.producto.imagen %}
+                <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
+            {% else %}
+                <span class="detalle-foto-vacia">💊</span>
+            {% endif %}
+        </div>
+
+        <div class="detalle-compra">
+            <div class="detalle-chips">
+                {% if item.producto.categoria %}
+                    <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">{{ item.producto.categoria.nombre }}</span>
                 {% endif %}
-                {% if item.producto.imagen %}
-                    <img src="{{ item.producto.imagen }}" alt="{{ item.producto.nombre }}">
-                {% else %}
-                    💊
-                {% endif %}
+                {% if item.producto.objetivo %}<span class="badge-objetivo">{% icon 'target' 14 %} {{ item.producto.objetivo }}</span>{% endif %}
             </div>
 
-            <h1 style="margin-top:14px">{{ item.producto.nombre }}</h1>
-            {% if item.producto.categoria %}
-                <span class="badge-cat" style="background:{{ item.producto.categoria.color }}22;color:{{ item.producto.categoria.color }}">{{ item.producto.categoria.nombre }}</span>
+            <h1>{{ item.producto.nombre }}</h1>
+            {% if item.producto.rating %}
+                <span class="estrellas">{% icon 'star' 14 %} {{ item.producto.rating|floatformat:1 }}<span class="num">({{ resenas|length }} reseña{{ resenas|length|pluralize }})</span></span>
             {% endif %}
-            {% if item.producto.objetivo %}<span class="badge-objetivo">{% icon 'target' 14 %} {{ item.producto.objetivo }}</span>{% endif %}
 
-            <p style="margin-top:12px">{{ item.producto.descripcion }}</p>
+            <p class="detalle-intro">{{ item.producto.descripcion|intro }}</p>
 
-            {% if item.producto.modo_uso %}<p><strong>Dosificación:</strong> {{ item.producto.modo_uso }}</p>{% endif %}
-            {% if item.producto.ingredientes %}<p><strong>Ingredientes:</strong> {{ item.producto.ingredientes }}</p>{% endif %}
-
-            <div style="margin-top:8px">
+            <div class="detalle-precio">
                 {% if item.promocion %}<span class="precio-anterior">${{ item.producto.precio|peso }}</span>{% endif %}
                 <span class="precio-tienda {% if item.promocion %}con-descuento{% endif %}">${{ item.precio_final|peso }}</span>
             </div>
-            <p class="stock-txt">{% icon 'box' 14 %} Stock: {{ item.producto.stock }} unidades</p>
+            <p class="stock-txt">
+                {% icon 'box' 14 %}
+                {% if item.producto.stock > 0 %}Disponible: {{ item.producto.stock }} unidades{% else %}Sin stock{% endif %}
+            </p>
 
             {% if item.producto.stock == 0 %}
-                <button class="btn ancho" disabled style="margin-top:10px;background:var(--border);color:var(--muted)">Sin stock</button>
+                <button class="btn ancho" disabled style="margin-top:6px;background:var(--border);color:var(--muted)">Sin stock</button>
             {% elif user.is_authenticated and user.rol == 'cliente' %}
-                <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}" style="margin-top:10px">
+                <form method="post" action="{% url 'app_carrito:agregar' item.producto.pk %}" style="margin-top:6px">
                     {% csrf_token %}
                     <button type="submit" class="btn gradiente ancho">{% icon 'cart' 16 %} Agregar al carrito</button>
                 </form>
             {% else %}
-                <a class="btn gradiente ancho" style="margin-top:10px" href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'cart' 16 %} Agregar al carrito</a>
+                <a class="btn gradiente ancho" style="margin-top:6px" href="{% url 'app_usuarios:login' %}?rol=cliente">{% icon 'cart' 16 %} Agregar al carrito</a>
             {% endif %}
-        </div>
 
-        <div class="card">
+            <ul class="detalle-garantias">
+                <li>{% icon 'shield' 16 %} Producto original</li>
+                <li>{% icon 'truck' 16 %} Envío a todo el país</li>
+                <li>{% icon 'check' 16 %} Pago seguro</li>
+            </ul>
+        </div>
+    </div>
+
+    {% with lista=item.producto.descripcion|beneficios %}
+    {% if lista or item.producto.modo_uso or item.producto.ingredientes %}
+        <div class="card detalle-info">
+            {% if lista %}
+                <section>
+                    <h3>Beneficios</h3>
+                    <ul class="lista-beneficios">
+                        {% for beneficio in lista %}<li>{% icon 'check' 16 %} {{ beneficio }}</li>{% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% if item.producto.modo_uso %}
+                <section>
+                    <h3>Modo de uso</h3>
+                    <p>{{ item.producto.modo_uso }}</p>
+                </section>
+            {% endif %}
+            {% if item.producto.ingredientes %}
+                <section>
+                    <h3>Información nutricional e ingredientes</h3>
+                    <p>{{ item.producto.ingredientes }}</p>
+                </section>
+            {% endif %}
+            <p class="detalle-aviso">Los suplementos no reemplazan una alimentación balanceada. Consulta a un profesional de la salud antes de consumirlos.</p>
+        </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="card detalle-resenas">
             <h3>Reseñas</h3>
             {% for resena in resenas %}
                 <div style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--border)">
@@ -174,7 +215,6 @@
                     <button type="submit" class="btn chico" style="margin-top:10px">Enviar reseña</button>
                 </form>
             {% endif %}
-        </div>
     </div>
 
 {% elif vista == 'lista_admin' %}
