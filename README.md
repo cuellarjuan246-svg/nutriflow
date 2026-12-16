@@ -39,3 +39,7 @@ Copia `.env.example` a `.env` y completa las variables necesarias (base de datos
 ## Seguimiento del proyecto
 
 Las historias de usuario se gestionan como [Issues](../../issues) de este repositorio y en el [Project "NutriFlow · Requerimientos"](../../projects).
+
+## Autor
+
+- Juan Pablo Cuellar
