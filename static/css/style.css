@@ -5,28 +5,29 @@
     --radius-lg: 14px;
     --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 
-    --bg: #f1f5f9;
+    --bg: #f5f7f2;
     --card: #ffffff;
-    --border: #e2e8f0;
-    --text: #0f172a;
-    --muted: #64748b;
-    --muted-bg: #f8fafc;
+    --border: #dce5db;
+    --text: #142a23;
+    --muted: #465b51;
+    --muted-bg: #eef3ec;
 
-    /* paleta de marca */
-    --azul: #2563eb;
-    --azul-oscuro: #1e3a8a;
+    /* paleta de marca NutriFlow */
+    --lime: #d9f789;
+    --azul: #17563f;
+    --azul-oscuro: #10392c;
     --verde: #16a34a;
     --verde-oscuro: #15803d;
     --naranja: #ea580c;
     --rojo: #dc2626;
-    --morado: #7c3aed;
-    --rosa: #db2777;
+    --morado: #17563f;
+    --rosa: #1f6b4d;
     --amarillo: #eab308;
-    --azul-oscuro2: #1e40af;
+    --azul-oscuro2: #0d2e23;
 
-    --tienda-grad: linear-gradient(90deg, #7c3aed, #db2777);
-    --pos-grad: linear-gradient(90deg, #16a34a, #15803d);
-    --sidebar-grad: linear-gradient(180deg, #1d4ed8, #1e3a8a);
+    --tienda-grad: linear-gradient(90deg, #10392c, #17563f);
+    --pos-grad: linear-gradient(90deg, #1f6b4d, #10392c);
+    --sidebar-grad: linear-gradient(180deg, #17563f, #10392c);
 }
 
 * { box-sizing: border-box; }
@@ -172,7 +173,7 @@ main.page.ancho-completo { max-width: none; }
 .metrica-color .valor { font-size: 30px; font-weight: 800; margin-top: 14px; }
 .metrica-color .sub { font-size: 12px; opacity: 0.9; margin-top: 2px; }
 .metrica-color.verde { background: linear-gradient(135deg, var(--verde), var(--verde-oscuro)); }
-.metrica-color.azul { background: linear-gradient(135deg, #3b82f6, var(--azul)); }
+.metrica-color.azul { background: linear-gradient(135deg, #3fa06b, var(--azul)); }
 .metrica-color.naranja { background: linear-gradient(135deg, #fb923c, var(--naranja)); }
 .metrica-color.rojo { background: linear-gradient(135deg, #f87171, var(--rojo)); }
 
@@ -261,7 +262,7 @@ table.tabla th { color: var(--muted); font-weight: 600; font-size: 12px; text-tr
 .tienda-header {
     background: var(--tienda-grad);
     color: #fff;
-    box-shadow: 0 2px 12px rgba(124, 58, 237, 0.25);
+    box-shadow: 0 2px 12px rgba(16, 57, 44, 0.25);
     padding: 14px 28px;
     display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
 }
@@ -287,8 +288,8 @@ table.tabla th { color: var(--muted); font-weight: 600; font-size: 12px; text-tr
 }
 
 .hero-tienda {
-    background: linear-gradient(90deg, rgba(124,58,237,0.10), rgba(219,39,119,0.10));
-    border: 1px solid rgba(124,58,237,0.12);
+    background: linear-gradient(90deg, rgba(23,86,63,0.10), rgba(217,247,137,0.25));
+    border: 1px solid rgba(23,86,63,0.15);
     border-radius: var(--radius-lg);
     padding: 30px 32px;
     margin-bottom: 22px;
@@ -430,7 +431,7 @@ table.tabla th { color: var(--muted); font-weight: 600; font-size: 12px; text-tr
 
 /* ===== Login (pestañas de rol) ===== */
 
-.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, #eef2ff, #fdf2f8); padding: 24px; }
+.login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(120deg, #eef3ec, #f5f7f2); padding: 24px; }
 .login-caja { width: 420px; max-width: 100%; padding: 32px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 15px 35px rgba(0,0,0,0.08); }
 .login-logo { width: 60px; height: 60px; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-size: 26px; background: var(--tienda-grad); }
 .login-caja h1 { text-align: center; }

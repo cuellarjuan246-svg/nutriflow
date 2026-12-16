@@ -69,11 +69,11 @@ def enviar_codigo(usuario):
     )
     html = (
         f'<div style="font-family:Arial,sans-serif;max-width:480px;margin:auto">'
-        f'<h2 style="color:#7c3aed">NutriFlow</h2>'
+        f'<h2 style="color:#17563f">NutriFlow</h2>'
         f'<p>Hola {nombre},</p>'
         f'<p>Tu código para verificar tu cuenta es:</p>'
-        f'<p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#0f172a">{codigo}</p>'
-        f'<p style="color:#64748b">Vence en {minutos} minutos. '
+        f'<p style="font-size:32px;font-weight:bold;letter-spacing:8px;color:#142a23">{codigo}</p>'
+        f'<p style="color:#465b51">Vence en {minutos} minutos. '
         f'Si no creaste esta cuenta, ignora este correo.</p></div>'
     )
 
